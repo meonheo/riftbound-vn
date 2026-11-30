@@ -1068,7 +1068,7 @@ vi: {
   "sc.denied":"Chưa được cấp quyền camera. Hãy bật quyền Camera cho ứng dụng trong Cài đặt của máy rồi mở lại. Bulk vẫn dùng bình thường.","sc.nocam":"Không tìm thấy camera trên thiết bị này.","sc.camErr":"Không mở được camera: {0}",
   "sc.added":"Đã thêm — hiện có ×{0}","sc.undo":"Hoàn tác","sc.more":"+1 thêm","sc.undone":"Đã hoàn tác {0}","sc.add":"Thêm","sc.skip":"Bỏ qua","sc.found":"Nhận ra thẻ — thêm vào bulk?","sc.pick":"Chưa chắc chắn — chọn đúng thẻ","sc.recent":"Vừa thêm","sc.full":"Thẻ này đã đạt số lượng tối đa.","sc.shFail":"Chưa ghi được vào bulk chung. Kiểm tra kết nối.",
   "sh.value":"Giá trị bulk chung",
-  "sc.blur":"Ảnh hơi mờ — lùi ra một chút hoặc chạm để lấy nét","sc.cam":"Đổi camera","sc.camN":"Camera {0}/{1}","sc.zoomOut":"Thu nhỏ","sc.zoomIn":"Phóng to","sc.zoom":"Zoom",
+  "sc.pickCam":"Đang chọn camera lấy nét tốt nhất…","sc.blur":"Ảnh hơi mờ — lùi ra một chút hoặc chạm để lấy nét","sc.cam":"Đổi camera","sc.camN":"Camera {0}/{1}","sc.zoomOut":"Thu nhỏ","sc.zoomIn":"Phóng to","sc.zoom":"Zoom",
   "sc.findBtn":"Quét thẻ để tìm","sc.findTitle":"Quét để tìm",
   "sc.deckBtn":"Quét thẻ vào deck","sc.to.deck":"Vào deck: {0}","sc.foundD":"Nhận ra thẻ — thêm vào deck?","sc.deckGone":"Không tìm thấy deck này.",
   "dk.g.legend":"Legend","dk.g.champion":"Champions","dk.g.unit":"Units","dk.g.gear":"Gears","dk.g.spell":"Spells","dk.g.token":"Tokens","dk.g.battlefields":"Battlefields","dk.g.runes":"Runes","dk.g.sideboard":"Sideboard","dk.g.unknown":"Không rõ",
@@ -1150,7 +1150,7 @@ en: {
   "sc.denied":"Camera permission was not granted. Turn on Camera access for this app in your device settings and reopen. Bulk still works as usual.","sc.nocam":"No camera was found on this device.","sc.camErr":"Could not open the camera: {0}",
   "sc.added":"Added — now ×{0}","sc.undo":"Undo","sc.more":"+1 more","sc.undone":"Undid {0}","sc.add":"Add","sc.skip":"Skip","sc.found":"Card found — add to bulk?","sc.pick":"Not sure — pick the right card","sc.recent":"Just added","sc.full":"This card is at the maximum quantity.","sc.shFail":"Could not write to the shared bulk. Check your connection.",
   "sh.value":"Shared bulk value",
-  "sc.blur":"Image is a bit blurry — step back slightly or tap to focus","sc.cam":"Switch camera","sc.camN":"Camera {0}/{1}","sc.zoomOut":"Zoom out","sc.zoomIn":"Zoom in","sc.zoom":"Zoom",
+  "sc.pickCam":"Choosing the camera with the best focus…","sc.blur":"Image is a bit blurry — step back slightly or tap to focus","sc.cam":"Switch camera","sc.camN":"Camera {0}/{1}","sc.zoomOut":"Zoom out","sc.zoomIn":"Zoom in","sc.zoom":"Zoom",
   "sc.findBtn":"Scan a card to search","sc.findTitle":"Scan to search",
   "sc.deckBtn":"Scan cards into deck","sc.to.deck":"To deck: {0}","sc.foundD":"Card found — add to deck?","sc.deckGone":"This deck was not found.",
   "dk.g.legend":"Legend","dk.g.champion":"Champions","dk.g.unit":"Units","dk.g.gear":"Gears","dk.g.spell":"Spells","dk.g.token":"Tokens","dk.g.battlefields":"Battlefields","dk.g.runes":"Runes","dk.g.sideboard":"Sideboard","dk.g.unknown":"Unknown",
@@ -2273,7 +2273,7 @@ function refreshViews(){
 }
 
 /* =========================================================
-   9c. QUÉT THẺ (v7.3) — camera → OCR trong máy (Tesseract.js chạy trong Web Worker, vendor/tesseract/, KHÔNG gửi ảnh đi đâu) → thêm vào bulk
+   9c. QUÉT THẺ (v7.4: tự chọn camera lấy nét, zoom mặc định 1.5×, tự lấy nét lại khi mờ, quét nhanh hơn) — camera → OCR trong máy (Tesseract.js chạy trong Web Worker, vendor/tesseract/, KHÔNG gửi ảnh đi đâu) → thêm vào bulk
    theo pill Riêng | Chung. Đọc MÃ thẻ ("RAD • 002/167 • EN") và TÊN thẻ rồi khớp mờ với danh sách; mã + tên cùng chỉ một thẻ → chắc chắn,
    khác nhau → bảng chọn. Thư viện chỉ tải khi mở lớp quét lần đầu. Giới hạn: thẻ nằm ngang (Battlefield) chưa nhận được ở khung dọc.
    ========================================================= */
@@ -2483,17 +2483,25 @@ function scTapFocus(cx, cy){
   let nx = (cx - vr.left) / vr.width, ny = (cy - vr.top) / vr.height;                   // → toạ độ chuẩn hoá 0..1 trên khung hình (object-fit: cover)
   if (vw && vh) { const s = Math.max(vr.width / vw, vr.height / vh); nx = (cx - vr.left - (vr.width - vw * s) / 2) / (vw * s); ny = (cy - vr.top - (vr.height - vh * s) / 2) / (vh * s); }
   nx = Math.min(1, Math.max(0, nx)); ny = Math.min(1, Math.max(0, ny));
+  SC.refocT = Date.now();                                        // vừa chạm tay: tự lấy nét lại khỏi chen vào ngay sau đó
+  scRefocus(nx, ny);
+}
+/* lấy nét lại tại điểm (nx, ny) 0..1 trên khung hình — dùng cho chạm tay và tự lấy nét lại khi ảnh mờ kéo dài */
+function scRefocus(nx, ny){
+  const tr = SC.track; if (!tr) return;
   clearTimeout(SC.focT);
   const back = ms => { SC.focT = setTimeout(() => { if (SC.track === tr) scApply({ focusMode: "continuous" }, tr); }, ms); };
   const fm = scFocusModes();
   if (SC.poi) { scApply({ pointsOfInterest: [{ x: nx, y: ny }], focusMode: "single-shot" }, tr); back(SC_FOCUS_BACK); }
-  else if (fm.includes("manual") && fm.includes("continuous")) { scApply({ focusMode: "manual" }, tr); back(300); }   // không có điểm: ép lấy nét lại bằng manual → continuous
+  else if (fm.includes("single-shot")) { scApply({ focusMode: "single-shot" }, tr); back(SC_FOCUS_BACK); }        // không chọn được điểm: lấy nét lại (thường ở giữa)
+  else if (fm.includes("manual") && fm.includes("continuous")) { scApply({ focusMode: "manual" }, tr); back(300); }   // ép lấy nét lại bằng manual → continuous
 }
 $("scan").addEventListener("click", e => {                        // chạm vùng ngắm (video / khoảng trống) → lấy nét; nút, bảng, thanh điều khiển giữ nguyên việc của chúng
   if (!SC.open || e.target.closest("button,input,#scPanel,.sc-ctl,.sc-recent,.sc-info,.sc-msg,.sc-top")) return;
   scTapFocus(e.clientX, e.clientY);
 });
 /* ---- zoom: nút −/+ + thanh trượt theo capabilities.zoom {min,max,step}; nhớ lựa chọn (rb_sczoom); máy không hỗ trợ thì ẩn ---- */
+const SC_ZOOM_DEF = 1.5;                                          // chưa chọn zoom lần nào: phóng 1.5× → cầm thẻ xa hơn, nằm trong khoảng camera lấy nét được
 function scZoomInit(){
   const z = SC.caps.zoom, box = $("scZoom");
   SC.zr = null; SC.zBusy = false; SC.zWant = null;
@@ -2501,7 +2509,7 @@ function scZoomInit(){
   SC.zr = { min: +z.min, max: +z.max, step: z.step > 0 ? +z.step : 0.1 };
   const r = $("scZr"); r.min = SC.zr.min; r.max = SC.zr.max; r.step = SC.zr.step;
   const sv = parseFloat(store.get("rb_sczoom", ""));
-  box.hidden = false; scZoomSet(isFinite(sv) ? sv : 1, true, isFinite(sv));
+  box.hidden = false; scZoomSet(isFinite(sv) ? sv : SC_ZOOM_DEF, true, true);
 }
 function scZoomSet(v, init, apply){
   const zr = SC.zr; if (!zr) return;
@@ -2550,7 +2558,31 @@ async function scCamNext(){
   if (SC.open) { await scanStart(); }
 }
 $("scCam").onclick = () => scCamNext();
+/* lần mở đầu tiên trên máy: camera mặc định không tự lấy nét (thường là ống góc rộng) → dò các camera sau khác, chọn cái có lấy nét liên tục.
+   → deviceId để mở lại, hoặc "" = giữ luồng hiện tại. Chỉ dò 1 lần (rb_scamauto); bấm nút đổi camera thì theo lựa chọn của người dùng */
+async function scAutoCam(tok, stream){
+  if (store.get("rb_scam", "") || store.get("rb_scamauto", "")) return "";
+  store.set("rb_scamauto", "1");
+  const tr = stream.getVideoTracks()[0], fm = scTrackCaps(tr).focusMode;
+  if (!Array.isArray(fm) || !fm.length || fm.includes("continuous")) return "";     // máy không báo khả năng lấy nét, hoặc camera này đã tự lấy nét → giữ
+  let cur = ""; try { cur = tr.getSettings().deviceId || ""; } catch (e) {}
+  if (!cur) return "";
+  let devs = []; try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput" && d.deviceId && d.deviceId !== cur && !SC_FRONT.test(d.label || "")); } catch (e) {}
+  if (!devs.length || tok !== SC.tok || !SC.open) return "";
+  scMsg(t("sc.pickCam"));
+  stream.getTracks().forEach(x => { try { x.stop(); } catch (e) {} });            // nhiều máy không mở được 2 camera cùng lúc
+  for (const d of devs) {
+    if (tok !== SC.tok || !SC.open) return "";
+    let s = null;
+    try { s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false }); } catch (e) { continue; }
+    const f = scTrackCaps(s.getVideoTracks()[0]).focusMode;
+    s.getTracks().forEach(x => { try { x.stop(); } catch (e) {} });
+    if (Array.isArray(f) && f.includes("continuous")) return d.deviceId;
+  }
+  return cur;                                                     // không camera nào tốt hơn: mở lại camera ban đầu (luồng cũ đã dừng)
+}
 /* ---- gợi ý khi ảnh mờ: độ nét = phương sai Laplacian / phương sai độ sáng (chuẩn hoá theo tương phản) trên ảnh xám thu nhỏ của khung ngắm; chỉ gợi ý, không chặn OCR ---- */
+const SC_REFOCUS_MS = 2500;                                       // ảnh mờ kéo dài: tự lấy nét lại tối đa 1 lần / ngần này ms
 const SC_SHARP_W = 256, SC_SHARP_MIN = 0.10, SC_BLUR_MS = 1500;   // rộng ảnh đo (px) · dưới ngưỡng này là mờ · mờ liên tục quá ngần này ms mới hiện gợi ý
 let scBlurCv = null;
 function scSharp(reg){
@@ -2578,7 +2610,13 @@ function scBlurShow(on){
 function scBlurStep(reg, now){
   let r; try { r = scSharp(reg); } catch (e) { return; }
   SC.sharp = r;
-  if (r < SC_SHARP_MIN) { if (!SC.blurT) SC.blurT = now; if (now - SC.blurT >= SC_BLUR_MS) scBlurShow(true); }
+  if (r < SC_SHARP_MIN) {
+    if (!SC.blurT) SC.blurT = now;
+    if (now - SC.blurT >= SC_BLUR_MS) {
+      scBlurShow(true);
+      if (now - (SC.refocT || 0) >= SC_REFOCUS_MS) { SC.refocT = now; scRefocus(0.5, 0.6); }   // tự lấy nét lại ở giữa khung (vùng tên thẻ)
+    }
+  }
   else { SC.blurT = 0; scBlurShow(false); }
 }
 const scErrText = e => {
@@ -2623,11 +2661,11 @@ function scanOpen(kind, arg){
 }
 function scanHide(){                                             // gọi khi lớp "scan" bị bỏ khỏi lịch sử (Back / ✕)
   SC.open = false; SC.tok++; clearTimeout(SC.panelT); clearTimeout(SC.hitT);
-  scStopCam(); scKillWorker();
+  scStopCam(); scIdleKill();
   $("scan").hidden = true; scPanel(null); SC.devs = []; SC.camIdx = -1; SC.camBusy = false; $("scCam").hidden = true;
 }
 async function scanStart(){
-  const tok = ++SC.tok;
+  const tok = ++SC.tok; clearTimeout(SC.idleT);
   scMsg(t("sc.starting"));
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scMsg(t("sc.insecure"), true); return; }
   let stream; const wh = { width: { ideal: 1920 }, height: { ideal: 1080 } }, sv = store.get("rb_scam", "");
@@ -2638,6 +2676,9 @@ async function scanStart(){
   }
   catch (e) { if (tok === SC.tok) scMsg(scErrText(e), true); return; }
   if (tok !== SC.tok || !SC.open) { stream.getTracks().forEach(x => x.stop()); return; }
+  const pick = await scAutoCam(tok, stream);
+  if (tok !== SC.tok || !SC.open) { stream.getTracks().forEach(x => x.stop()); return; }
+  if (pick) { store.set("rb_scam", pick); return scanStart(); }   // mở lại bằng camera vừa chọn
   SC.stream = stream;
   const v = $("scVid"); v.srcObject = stream; try { await v.play(); } catch (e) {}
   if (tok !== SC.tok || !SC.open) return;
@@ -2653,6 +2694,8 @@ async function scanStart(){
   scMsg(t("sc.hint"));
   scLoop(tok);
 }
+const SC_IDLE_MS = 90000;                                         // đóng lớp quét: giữ bộ đọc chữ ngần này ms để mở lại khỏi nạp lại (~9 MB trong APK)
+function scIdleKill(){ clearTimeout(SC.idleT); SC.idleT = setTimeout(() => { if (!SC.open) scKillWorker(); }, SC_IDLE_MS); }
 function scSuspend(){ SC.tok++; scStopCam(); scKillWorker(); }   // app ẩn nền: nhả camera + worker, quay lại thì mở lại
 document.addEventListener("visibilitychange", () => { if (!SC.open) return; if (document.hidden) scSuspend(); else scanStart(); });
 window.addEventListener("pagehide", () => { if (SC.open) scSuspend(); });
@@ -2733,11 +2776,11 @@ async function scCycle(tok){
   const prom = d.status === "sure" ? true : promising();
   if (d.status !== "sure" && prom && tok === SC.tok) {
     t1 = performance.now(); tx.name += "\n" + await scOcr(reg, SC_PASS.all); tm("cả khung", t1);
-    t1 = performance.now(); tx.code += "\n" + await scOcr(reg, SC_PASS.foot2); tm("chân", t1);
-    d = SL.decide(SC.ix, tx);
+    d = SL.decide(SC.ix, tx);                                     // đã chắc thì khỏi đọc thêm chân thẻ (lượt chậm)
+    if (d.status !== "sure" && tok === SC.tok) { t1 = performance.now(); tx.code += "\n" + await scOcr(reg, SC_PASS.foot2); tm("chân", t1); d = SL.decide(SC.ix, tx); }
   }
   /* toàn khung hình (thẻ không khớp khung ngắm): chỉ khi lượt đầu đã có dấu hiệu là thẻ (lượt này chậm nhất trên điện thoại) */
-  if (d.status !== "sure" && tok === SC.tok && prom) {
+  if (d.status !== "sure" && tok === SC.tok && prom && (SC.fullTurn = !SC.fullTurn)) {   // lượt chậm nhất: chạy cách 1 chu kỳ để vòng quét quay nhanh hơn
     const v = $("scVid"), full = { x: 0, y: 0, w: v.videoWidth, h: v.videoHeight };
     if (full.w > 40 && full.h > 40) { t1 = performance.now(); const ft = await scOcr(full, SC_PASS.full); tm("toàn khung", t1); tx.name += "\n" + ft; tx.code += "\n" + ft; d = SL.decide(SC.ix, tx); }
   }
@@ -2769,7 +2812,7 @@ async function scLoop(tok){
       const f = scCycle(tok).catch(e => { if (tok === SC.tok) console.warn("scan", e); });
       SC.flight = f; await f; if (SC.flight === f) SC.flight = null;
     }
-    const wait = Math.max(150, 700 - (performance.now() - t0));
+    const wait = Math.max(80, 400 - (performance.now() - t0));   // nghỉ ngắn giữa 2 chu kỳ (OCR chạy trong worker, không chặn giao diện)
     await new Promise(r => setTimeout(r, wait));
   }
 }
