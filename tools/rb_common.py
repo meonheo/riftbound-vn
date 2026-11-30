@@ -9,7 +9,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 TCGCSV = "https://tcgcsv.com/tcgplayer/89"
-UA = "riftbound-vn-data-bot/1.0 (+https://github.com/bntienhuy96-png/riftbound-vn)"
+UA = "riftbound-vn-data-bot/1.0 (+https://github.com/meonheo/riftbound-vn)"
 
 try:  # in tiếng Việt trên console Windows
     sys.stdout.reconfigure(encoding="utf-8")

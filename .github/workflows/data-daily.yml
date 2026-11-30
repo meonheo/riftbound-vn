@@ -1,5 +1,6 @@
 name: Data daily
-# Mỗi ngày: đồng bộ dữ liệu từ repo gốc, sinh set mới (tiếng Anh), cập nhật giá, sinh chữ gốc tiếng Anh của thẻ (en_text.js), sinh data/index.json + version.json.
+# Mỗi ngày: sinh set mới (tiếng Anh), cập nhật giá, sinh chữ gốc tiếng Anh của thẻ (en_text.js), sinh data/index.json + version.json.
+# (Đây là repo gốc nên không còn bước đồng bộ dữ liệu từ repo khác.)
 on:
   schedule:
     - cron: '30 2 * * *'
@@ -17,40 +18,11 @@ concurrency:
   group: data-daily
   cancel-in-progress: false
 
-env:
-  UPSTREAM_URL: https://github.com/meonheo/riftbound-vn.git
-
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Đồng bộ dữ liệu từ repo gốc (chỉ đường dẫn dữ liệu)
-        run: |
-          set -euo pipefail
-          git fetch --depth=1 "$UPSTREAM_URL" main
-          UP=FETCH_HEAD
-          # RB_FIELDS của cards.js phải giống bản hiện tại, khác thì dừng (giao diện fork đọc theo thứ tự này)
-          cur=$(grep -m1 '^window.RB_FIELDS' data/cards.js || true)
-          up=$(git show "$UP:data/cards.js" | grep -m1 '^window.RB_FIELDS' || true)
-          if [ -z "$cur" ] || [ -z "$up" ]; then
-            echo "::error::Không đọc được RB_FIELDS (hiện tại: '${cur:0:80}' / repo gốc: '${up:0:80}')"; exit 1
-          fi
-          if [ "$cur" != "$up" ]; then
-            echo "::error::RB_FIELDS của repo gốc đã đổi, dừng đồng bộ để tránh làm vỡ app."
-            echo "hiện tại : $cur"; echo "repo gốc : $up"; exit 1
-          fi
-          # chỉ lấy các đường dẫn dữ liệu; path nào repo gốc không có thì bỏ qua
-          git ls-tree -r --name-only "$UP" \
-            | grep -E '^(data/cards\.js|data/glossary\.js|data/banned\.js|data/vi_[^/]*\.js|desktop/data/.*|img/.*)$' \
-            > "$RUNNER_TEMP/upstream_paths.txt" || true
-          echo "Số file dữ liệu ở repo gốc: $(wc -l < "$RUNNER_TEMP/upstream_paths.txt")"
-          for must in data/cards.js data/glossary.js data/banned.js; do
-            grep -qx "$must" "$RUNNER_TEMP/upstream_paths.txt" || { echo "::error::repo gốc thiếu $must"; exit 1; }
-          done
-          git checkout "$UP" --pathspec-from-file="$RUNNER_TEMP/upstream_paths.txt"
-          git status --short | head -20
 
       - name: Sinh set mới tiếng Anh (extra_cards.js)
         run: python3 tools/fetch_new_sets.py

@@ -2995,11 +2995,11 @@ let deferredInstall = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
 
 /* =========================================================
-   11b. BÁO CÓ APK MỚI — chỉ trong app Android (cầu nối RBAndroid.appVersion). Hỏi Release mới nhất của fork (tag "apk-<số>"),
+   11b. BÁO CÓ APK MỚI — chỉ trong app Android (cầu nối RBAndroid.appVersion). Hỏi Release mới nhất của repo (tag "apk-<số>"),
    tối đa 1 lần/24h; số > versionCode đang cài → toast + dòng ở Cài đặt (link tải APK, mở bằng trình duyệt). Lỗi/offline → im lặng.
    ========================================================= */
-const APK = { api: "https://api.github.com/repos/bntienhuy96-png/riftbound-vn/releases/latest",
-              dl: "https://github.com/bntienhuy96-png/riftbound-vn/releases/latest/download/RiftboundVN.apk", ttl: 24 * 3600 * 1000 };
+const APK = { api: "https://api.github.com/repos/meonheo/riftbound-vn/releases/latest",
+              dl: "https://github.com/meonheo/riftbound-vn/releases/latest/download/RiftboundVN.apk", ttl: 24 * 3600 * 1000 };
 const apkCur = () => { try { const a = window.RBAndroid; if (!a || typeof a.appVersion !== "function") return null; const j = JSON.parse(a.appVersion()); return +j.code > 0 ? { code: +j.code, name: String(j.name || "") } : null; } catch (e) { return null; } };
 const apkState = () => { try { const j = JSON.parse(store.get("rb_apk", "null")); return j && typeof j === "object" ? j : {}; } catch (e) { return {}; } };   // {t: lần hỏi gần nhất, n: số Release mới nhất, x: số đã bấm ✕}
 const apkNewer = () => { const cur = apkCur(), st = apkState(); return cur && st.n > cur.code ? st.n : 0; };

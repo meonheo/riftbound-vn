@@ -10,9 +10,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 
-/** Tai file web tu GitHub Pages cua fork (HTTPS, timeout ~8 giay). */
+/** Tai file web tu GitHub Pages cua repo (HTTPS, timeout ~8 giay). */
 public class HttpNet implements WebUpdater.Net {
-    static final String BASE = "https://bntienhuy96-png.github.io/riftbound-vn/";
+    static final String BASE = "https://meonheo.github.io/riftbound-vn/";
     private static final int TIMEOUT_MS = 8000;
     private static final long MAX_BYTES = 40L << 20;   // chan file bat thuong qua lon
 
