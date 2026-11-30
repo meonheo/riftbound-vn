@@ -450,6 +450,10 @@ textarea{padding:12px;line-height:1.5;resize:vertical;min-height:170px;font-fami
 .tag.untr{background:var(--warn-bg);color:var(--warn-text);font-weight:600}
 .txt.en{line-height:1.7}
 #updToast,#apkToast{position:fixed;left:50%;bottom:calc(88px + var(--safeB));transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:8px;background:var(--toast-bg);color:var(--on-dark);padding:5px 5px 5px 16px;border-radius:var(--radius-pill);font-size:14px;max-width:92vw;box-shadow:var(--shadow)}
+#ptr{position:fixed;left:50%;top:calc(var(--safeT) + 8px);z-index:9;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass-bg-thick);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-48px);pointer-events:none}   /* kéo xuống để tải lại */
+#ptr.arm{color:var(--accent)}
+#ptr.spin svg{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 #apkToast{bottom:calc(140px + var(--safeB));width:max-content}
 #apkToast span{white-space:nowrap}
 #updToast button,#apkToast a,#apkToast button{min-height:36px;padding:0 14px;border-radius:var(--radius-pill);background:#FFFFFF;color:#000000;font-weight:600;font-size:14px;flex:none}
@@ -1059,7 +1063,7 @@ vi: {
   "s.banInfo":"Danh sách cấm: cập nhật {0} theo thông báo chính thức của Riot (đợt mới nhất có hiệu lực 23/11/2026).",
   "s.legal":"Ảnh thẻ và nội dung gốc thuộc Riot Games. Bản dịch tiếng Việt để tham khảo khi chơi.",
   "s.clearConfirm":"Xóa toàn bộ ảnh đã lưu? Chữ dịch vẫn giữ.",
-  "appver":"v6.8 · giá TCGplayer (USD + VND) · tự cập nhật dữ liệu · set mới tiếng Anh · 3 phong cách + Bulk · 5 set đã dịch: Radiance, Vendetta, Unleashed, Spiritforged, Origins",
+  "appver":"v7.5 · giá TCGplayer (USD + VND) · tự cập nhật dữ liệu · set mới tiếng Anh · 3 phong cách + Bulk · 5 set đã dịch: Radiance, Vendetta, Unleashed, Spiritforged, Origins",
   "apk.title":"Cập nhật ứng dụng","apk.body":"Có bản APK mới (#{0}) —","apk.dl":"Tải về","apk.note":"Bản đang cài: #{0}{1}. Tải về rồi mở file để cài đè, dữ liệu trong app được giữ.","apk.toast":"Có bản APK mới (#{0})","apk.later":"Để sau",
   "sc.btn":"Quét thẻ","sc.title":"Quét thẻ","sc.close":"Đóng","sc.sound":"Âm báo","sc.mode.auto":"Tự thêm","sc.mode.confirm":"Xác nhận","sc.modeAria":"Chế độ quét",
   "sc.to.priv":"Vào bulk riêng","sc.to.shr":"Vào bulk chung","sc.count":"Đã thêm {0} thẻ","sc.noRoomS":"Chưa vào phòng Bulk chung — chưa quét","sc.noRoom":"Bạn chưa vào phòng Bulk chung. Hãy vào hoặc tạo phòng (hoặc chuyển sang Riêng) rồi quét lại — chưa có thẻ nào được thêm.",
@@ -1141,7 +1145,7 @@ en: {
   "s.banInfo":"Ban list: updated {0} per Riot's official announcements (latest change effective 23/11/2026).",
   "s.legal":"Card images and original text belong to Riot Games. The Vietnamese translation is for in-game reference.",
   "s.clearConfirm":"Delete all saved images? Card text is kept.",
-  "appver":"v6.8 · TCGplayer prices (USD + VND) · automatic data updates · new English-only sets · 3 styles + Bulk · 5 translated sets: Radiance, Vendetta, Unleashed, Spiritforged, Origins",
+  "appver":"v7.5 · TCGplayer prices (USD + VND) · automatic data updates · new English-only sets · 3 styles + Bulk · 5 translated sets: Radiance, Vendetta, Unleashed, Spiritforged, Origins",
   "apk.title":"App update","apk.body":"A new APK is available (#{0}) —","apk.dl":"Download","apk.note":"Installed: #{0}{1}. Download and open the file to update in place; your app data is kept.","apk.toast":"New APK available (#{0})","apk.later":"Later",
   "sc.btn":"Scan cards","sc.title":"Scan cards","sc.close":"Close","sc.sound":"Beep","sc.mode.auto":"Auto-add","sc.mode.confirm":"Confirm","sc.modeAria":"Scan mode",
   "sc.to.priv":"To private bulk","sc.to.shr":"To shared bulk","sc.count":"{0} added","sc.noRoomS":"Not in a shared room — not scanning","sc.noRoom":"You have not joined a shared bulk room. Join or create one (or switch to Private) and scan again — nothing was added.",
@@ -1170,7 +1174,10 @@ applyStatic();
 /* =========================================================
    2. DATA — thẻ, chỉ mục tên, link ảnh
    ========================================================= */
-const APP_VER = t("appver");
+function apkVerLabel(){                                           // " · APK #<số>" khi chạy trong app Android, trình duyệt thì rỗng
+  try { const a = window.RBAndroid; if (!a || typeof a.appVersion !== "function") return ""; const j = JSON.parse(a.appVersion()); return +j.code > 0 ? " · APK #" + j.code : ""; } catch (e) { return ""; }
+}
+const APP_VER = t("appver").replace(/^(v[\d.]+)/, "$1" + apkVerLabel());
 const F = window.RB_FIELDS, CDN = window.RB_CDN;
 const CARDS = window.RB_CARDS.map(a => Object.fromEntries(F.map((k, i) => [k, a[i]])));
 const VI = window.RB_VI || {}, GLO = window.RB_GLOSSARY, MAC = window.RB_MACROS;
@@ -2273,7 +2280,7 @@ function refreshViews(){
 }
 
 /* =========================================================
-   9c. QUÉT THẺ (v7.4: tự chọn camera lấy nét, zoom mặc định 1.5×, tự lấy nét lại khi mờ, quét nhanh hơn) — camera → OCR trong máy (Tesseract.js chạy trong Web Worker, vendor/tesseract/, KHÔNG gửi ảnh đi đâu) → thêm vào bulk
+   9c. QUÉT THẺ (v7.5: đọc tên → mã → tên lần 2, bỏ đọc phần chú thích; v7.4: tự chọn camera lấy nét, zoom 1.5×, tự lấy nét lại) — camera → OCR trong máy (Tesseract.js chạy trong Web Worker, vendor/tesseract/, KHÔNG gửi ảnh đi đâu) → thêm vào bulk
    theo pill Riêng | Chung. Đọc MÃ thẻ ("RAD • 002/167 • EN") và TÊN thẻ rồi khớp mờ với danh sách; mã + tên cùng chỉ một thẻ → chắc chắn,
    khác nhau → bảng chọn. Thư viện chỉ tải khi mở lớp quét lần đầu. Giới hạn: thẻ nằm ngang (Battlefield) chưa nhận được ở khung dọc.
    ========================================================= */
@@ -2403,12 +2410,11 @@ const SC_REARM = 2000;                                           // thẻ vừa 
 /* các lượt OCR trên khung ngắm (tỉ lệ x,y,w,h trong khung; dw = bề rộng ảnh đưa vào OCR; psm = kiểu bố cục Tesseract).
    Kênh "min" (min(R,G,B), đảo màu): chữ trắng trên thanh tên màu / nền tối nổi rõ, nền sáng/tranh màu thì tối đi */
 const SC_PASS = {
-  name: { x: 0, y: 0.45, w: 1, h: 0.40, dw: 660, psm: "6" },      // dải chứa tên thẻ (thanh tên nằm khoảng 55-75% chiều cao)
+  name: { x: 0, y: 0.48, w: 1, h: 0.32, dw: 660, psm: "6" },      // thanh tên (khoảng 55-75% chiều cao thẻ), cắt hẹp để ít dính phần chú thích bên dưới
   foot: { x: 0, y: 0.90, w: 0.58, h: 0.10, dw: 1000, psm: "6" },  // chân thẻ, bên trái: "RAD • 002/167 • EN"
-  all:  { x: 0, y: 0, w: 1, h: 1, dw: 640, psm: "11" },           // dự phòng: cả khung, chữ rời rạc
-  foot2:{ x: 0, y: 0.90, w: 1, h: 0.10, dw: 1400, psm: "11" },
-  full: { x: 0, y: 0, w: 1, h: 1, dw: 1600, psm: "11" }           // dự phòng cuối: TOÀN khung hình camera (thẻ to/nhỏ hơn khung ngắm, camera góc rộng/tele)
+  name2:{ x: 0, y: 0.42, w: 1, h: 0.44, dw: 900, psm: "6" }       // đọc tên lần 2: vùng rộng hơn (thẻ hơi lệch khung) + cỡ ảnh khác để OCR không lặp đúng lỗi cũ
 };
+const SC_NAME_FIRM = 0.90;                                        // tên khớp từ mức này (và cách xa ứng viên thứ hai) → nhận ngay trong 1 vòng
 const SC = {
   open: false, kind: "add", q: "", deckId: "", deckName: "", tok: 0, stream: null, worker: null, ix: null, to: "priv", added: 0, recent: [], last: null, cand: { sig: "", n: 0 },
   handled: new Map(), track: null, caps: {}, poi: false, sharp: 0, blurT: 0, devs: [], camIdx: -1, camMsgT: 0, focT: 0, ringT: 0, flight: null, pending: false, panel: null, panelT: 0, hitT: 0, actx: null, psm: "",
@@ -2758,31 +2764,23 @@ async function scCycle(tok){
   if (SC.lock) { const df = scSigDiff(SC.sig, SC.lock.sig); if (df > 60) SC.lock = null; else if (df > 28) SC.lock.moved = true; }
   if (SC.sharp < SC_SKIP_SHARP) { scLockAway(); SC.cycMs = 0; SC.skip = true; SC.passMs = ["bỏ qua: khung quá mờ/phẳng"]; if (SC.dbgOn) scDbgPaint(); return; }
   SC.skip = false; SC.cycN = (SC.cycN || 0) + 1;
+  /* thứ tự đọc (v7.5): TÊN (chữ to, rõ nhất) → chưa chắc thì MÃ ở chân thẻ → vẫn chưa chắc thì đọc TÊN lần 2 trên khung hình mới.
+     Không đọc phần chú thích/luật của thẻ: chậm nhất và hay nhắc tên thẻ khác → gây nhận nhầm */
+  const firm = x => x.status === "sure" && (x.via !== "name" || (x.score || 0) >= SC_NAME_FIRM);
   let t1 = performance.now();
   const tx = { name: await scOcr(reg, SC_PASS.name), code: "" }; tm("tên", t1);
   if (tok !== SC.tok) return;
-  /* tên đã rõ ràng (≥0.93, cách xa ứng viên thứ hai) ngay sau lượt đầu → quyết luôn, bỏ lượt đọc mã (nửa thời gian chờ) */
-  let d = SL.decide(SC.ix, { name: tx.name, code: "" });
-  if (!(d.status === "sure" && (d.score || 0) >= 0.93)) {
+  let d = SL.decide(SC.ix, tx);
+  if (!firm(d)) {
     t1 = performance.now(); tx.code = await scOcr(reg, SC_PASS.foot); tm("mã", t1);
+    if (tok !== SC.tok) return;
     d = SL.decide(SC.ix, tx);
   }
-  /* chỉ đọc thêm (các lượt chậm, nhất là chữ rời rạc psm 11) khi lượt đầu có dấu hiệu là một thẻ: tên giống ≥0.6 hoặc đọc được (một phần) mã; cảnh rác (bàn, bàn phím…) thì bỏ qua → chu kỳ ngắn */
-  const promising = () => {
-    let m = 0; SL.nameScores(SC.ix, tx.name, 0.55).forEach(v => { if (v > m) m = v; });
-    const ck = SL.codeKeys(SC.ix, tx.name + "\n" + tx.code);
-    return m >= 0.6 || ck.exact.size > 0 || ck.weak.size > 0;
-  };
-  const prom = d.status === "sure" ? true : promising();
-  if (d.status !== "sure" && prom && tok === SC.tok) {
-    t1 = performance.now(); tx.name += "\n" + await scOcr(reg, SC_PASS.all); tm("cả khung", t1);
-    d = SL.decide(SC.ix, tx);                                     // đã chắc thì khỏi đọc thêm chân thẻ (lượt chậm)
-    if (d.status !== "sure" && tok === SC.tok) { t1 = performance.now(); tx.code += "\n" + await scOcr(reg, SC_PASS.foot2); tm("chân", t1); d = SL.decide(SC.ix, tx); }
-  }
-  /* toàn khung hình (thẻ không khớp khung ngắm): chỉ khi lượt đầu đã có dấu hiệu là thẻ (lượt này chậm nhất trên điện thoại) */
-  if (d.status !== "sure" && tok === SC.tok && prom && (SC.fullTurn = !SC.fullTurn)) {   // lượt chậm nhất: chạy cách 1 chu kỳ để vòng quét quay nhanh hơn
-    const v = $("scVid"), full = { x: 0, y: 0, w: v.videoWidth, h: v.videoHeight };
-    if (full.w > 40 && full.h > 40) { t1 = performance.now(); const ft = await scOcr(full, SC_PASS.full); tm("toàn khung", t1); tx.name += "\n" + ft; tx.code += "\n" + ft; d = SL.decide(SC.ix, tx); }
+  if (!firm(d)) {
+    const reg2 = scRegion() || reg;                               // khung hình mới: tay/camera đã nhích, có thể đã lấy nét lại
+    t1 = performance.now(); tx.name += "\n" + await scOcr(reg2, SC_PASS.name2); tm("tên 2", t1);
+    if (tok !== SC.tok) return;
+    d = SL.decide(SC.ix, tx);
   }
   SC.cycMs = Math.round(performance.now() - t0c); SC.passMs = pm; SC.dbg = { t: Date.now(), reg, tx, d }; if (SC.dbgOn) scDbgPaint();
   if (tok === SC.tok && SC.open) scHandle(d, Date.now());
@@ -2819,7 +2817,7 @@ async function scLoop(tok){
 /* kết quả một lượt: cần cùng một thẻ ổn định ≥2 lượt liên tiếp; thẻ vừa xử lý còn trong khung (hoặc mới vắng < SC_REARM) thì bỏ qua */
 function scHandle(d, now){
   /* điện thoại đọc OCR chậm và chữ nhiễu → yêu cầu "2 lượt liên tiếp giống nhau" khiến thẻ nhận ra rồi vẫn không được ghi nhận.
-     Nới: chế độ Xác nhận / Quét để tìm (người dùng còn duyệt kết quả) và bằng chứng mạnh (mã thẻ khớp, tên ≥0.93) chỉ cần 1 lượt; còn lại 2 lượt trong 3 lượt gần nhất (chịu mất 1 lượt) */
+     Nới: chế độ Xác nhận / Quét để tìm (người dùng còn duyệt kết quả) và bằng chứng mạnh (mã thẻ khớp, tên ≥ SC_NAME_FIRM) chỉ cần 1 lượt; còn lại 2 lượt trong 3 lượt gần nhất (chịu mất 1 lượt) */
   const none = d.status === "none" || !d.keys.length, top = none ? "" : d.keys[0];
   if (SC.lock) {                                                  // thẻ vừa xử lý còn trong khung → bỏ qua cho tới khi khóa được mở
     if (none) scLockAway();
@@ -2829,7 +2827,7 @@ function scHandle(d, now){
   if (none) { SC.cand = SC.cand.n > 0 && (SC.cand.miss || 0) < 1 ? { sig: SC.cand.sig, n: SC.cand.n, miss: (SC.cand.miss || 0) + 1 } : { sig: "", n: 0, miss: 0 }; return; }
   const sig = d.status + ":" + top;
   SC.cand = SC.cand.sig === sig ? { sig, n: SC.cand.n + 1, miss: 0 } : { sig, n: 1, miss: 0 };
-  const strong = d.status === "sure" && (d.via === "both" || d.via === "code" || (d.score || 0) >= 0.93);
+  const strong = d.status === "sure" && (d.via === "both" || d.via === "code" || (d.score || 0) >= SC_NAME_FIRM);
   const need = d.status === "sure" && (strong || SC.kind === "find" || SC.mode !== "auto") ? 1 : 2;
   if (SC.cand.n < need) return;
   SC.cand = { sig: "", n: 0, miss: 0 };
@@ -3077,6 +3075,44 @@ async function apkCheck(){
   finally { clearTimeout(tm); }
   apkShow();
 }
+
+/* =========================================================
+   11c. KÉO XUỐNG ĐỂ TẢI LẠI — màn chính đang ở đầu trang, không mở lớp/bảng nào: kéo xuống quá ngưỡng rồi thả → tải lại app.
+   APK: áp luôn phần web mới đã tải về. Trình duyệt: body đã overscroll-behavior:none nên không trùng kéo-tải-lại của Chrome.
+   ========================================================= */
+(function(){
+  const MAX = 96, ARM = 64;                                       // px kéo (đã giảm chấn): tối đa / ngưỡng thả để tải lại
+  const el = document.createElement("div"); el.id = "ptr"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+  document.body.appendChild(el);
+  let y0 = 0, x0 = 0, dy = 0, on = false, busy = false;
+  const atTop = t => {                                            // mọi khung cuộn từ chỗ chạm tới màn chính đều đang ở đầu
+    const v = document.querySelector(".view.on"); if (!v || !v.contains(t)) return false;
+    for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+    return true;
+  };
+  const show = p => { el.style.transform = `translate(-50%, ${p - 48}px) rotate(${p * 4}deg)`; el.style.opacity = String(Math.min(1, p / ARM)); el.classList.toggle("arm", p >= ARM); };
+  const reset = () => { on = false; dy = 0; el.style.transition = "transform .2s, opacity .2s"; show(0); setTimeout(() => { el.style.transition = ""; }, 220); };
+  const blocked = () => LAYERS.length > 0 || !$("scan").hidden || !$("fpanel").hidden || document.body.classList.contains("sopen");
+  document.addEventListener("touchstart", e => {
+    if (busy || e.touches.length !== 1 || blocked()) return;
+    const t = e.target; if (!t.closest || t.closest("input,textarea,select,[contenteditable]") || !atTop(t)) return;
+    on = true; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!on) return;
+    const ddy = e.touches[0].clientY - y0, ddx = Math.abs(e.touches[0].clientX - x0);
+    if (ddy < -8 || ddx > Math.max(12, ddy)) { reset(); return; }   // kéo lên / vuốt ngang → bỏ
+    if (ddy <= 0) return;
+    dy = Math.min(MAX, ddy * 0.5); show(dy);
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (!on) return;
+    if (dy >= ARM) { busy = true; on = false; el.classList.add("spin"); setTimeout(() => location.reload(), 150); }
+    else reset();
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { if (on && !busy) reset(); }, { passive: true });
+})();
 
 /* =========================================================
    12. KHỞI ĐỘNG
