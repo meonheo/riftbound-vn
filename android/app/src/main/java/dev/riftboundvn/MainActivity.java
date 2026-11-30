@@ -111,6 +111,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);       // assets di qua WebViewAssetLoader, khong can file://
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        // Quet the: video camera (getUserMedia) phai tu phat. WebView mac dinh doi luot cham moi cho play(),
+        // ma play() chi chay SAU khi xin quyen + mo camera -> luot cham da het -> khung ngam den, OCR khong co anh.
+        s.setMediaPlaybackRequiresUserGesture(false);
         // trang tu lo mau sang/toi: khong de WebView tu lam toi
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, false);
