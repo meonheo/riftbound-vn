@@ -7,7 +7,7 @@
    - Ảnh set tiếng Anh tự thêm (tcgplayer-cdn.tcgplayer.com): khác origin nên SW không đụng tới, trình duyệt tự tải (cần mạng)
    - data/index.json, data/prices.json, data/extra_cards.js: cùng nhóm "app" (lấy mạng trước, mất mạng dùng bản đã lưu) → offline vẫn có giá + dữ liệu lần gần nhất
    Khi phát hành bản mới: tăng VER. File dịch mới (data/vi_0X_*.js) tự được nạp qua data/index.json; SHELL chỉ là bản dự phòng ban đầu. */
-const VER = "v6.8";
+const VER = "v7.5";
 const APP = "rb-app-" + VER, IMG = "rb-img";
 const SHELL = ["./", "index.html", "manifest.webmanifest",
   "data/index.json", "data/prices.json", "data/extra_cards.js",
