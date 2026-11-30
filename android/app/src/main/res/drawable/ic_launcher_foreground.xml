@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icons/icon-maskable.png (workflow chep vao drawable-nodpi/ic_fg.png).
+     Lop adaptive 108dp chi hien 72dp o giua: thu anh vao dung vung hien thi do
+     (inset 18/108 moi canh) de vung an toan 80% cua icon maskable khong bi cat. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_fg"
+    android:inset="16.667%" />

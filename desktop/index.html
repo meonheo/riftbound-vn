@@ -4,212 +4,719 @@
 <meta charset="utf-8">
 <title>Riftbound — Sổ tay thẻ bài (bản web)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../icons/icon-192.png">
+<script>
+/* chủ đề dùng chung khóa "rb_theme" với bản điện thoại: auto | light | dark
+   phong cách (v6.2) dùng chung khóa "rb_style": glass | hextech | linear, độc lập với sáng/tối */
+(function(){
+  var m; try { m = localStorage.getItem("rb_theme") || "light"; } catch (e) { m = "light"; }
+  var s; try { s = localStorage.getItem("rb_style"); } catch (e) { s = null; }
+  var HEXTECH_ON = false;   // Hextech (theo Legacy Showdown) đang làm dở — tạm ẩn, bật lại bằng true
+  function okStyle(v){ return (v === "hextech" && HEXTECH_ON) || v === "linear" ? v : "glass"; }
+  s = okStyle(s);
+  var TC = { glass: ["#F2F2F7", "#000000"], hextech: ["#05080f", "#05080f"], linear: ["#FFFFFF", "#09090B"] };
+  var q = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(){
+    var t = (m === "auto" ? (q.matches ? "dark" : "light") : m);
+    document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.style = s;
+    var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute("content", TC[s][t === "dark" ? 1 : 0]);
+  }
+  window.RB_THEME = { get: function(){ return m; }, set: function(v){ m = v; try { localStorage.setItem("rb_theme", v); } catch (e) {} apply(); } };
+  window.RB_STYLE = { get: function(){ return s; }, set: function(v){ s = okStyle(v); try { localStorage.setItem("rb_style", s); } catch (e) {} apply(); } };
+  if (q.addEventListener) q.addEventListener("change", function(){ if (m === "auto") apply(); });
+  apply();
+})();
+</script>
 <!-- =========================================================
-     1. STYLE
-     Bảng màu: Seashell / Muted Black / Mustard / Tangerine
+     1. STYLE — design tokens kiểu macOS (dùng chung với bản điện thoại)
      ========================================================= -->
 <style>
 :root{
-  --ink:#1D1D1B; --paper:#EAE4DA; --paper2:#F3EEE6; --mustard:#EAC119; --tang:#ED773C;
-  --lav:#808BC5; --tea:#245E55; --pink:#EAA7C7; --sky:#9ED6DF; --red:#C63F3E;
-  --line:1.5px solid var(--ink);
-  --mono:"Cascadia Mono","Cascadia Code","IBM Plex Mono",Consolas,monospace;
+  /* màu */
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#E9E9EE; --text:#000000; --text-2:#6C6C70; --line:#C6C6C8;
+  --accent:#007AFF; --on-accent:#FFFFFF; --accent-soft:rgba(0,122,255,.14);
+  --ok-bg:rgba(52,199,89,.18); --ok-text:#1A6B31; --warn-bg:rgba(255,149,0,.18); --warn-text:#945000;
+  --danger:#D70015; --danger-bg:#D70015; --on-danger:#FFFFFF; --success:#34C759; --on-success:#00240B;
+  --kw-bg:rgba(0,122,255,.12); --seg-active:#FFFFFF; --knob:#FFFFFF; --on-dark:#FFFFFF; --on-dom:#FFFFFF;
+  --dom-F:#C63F3E; --dom-C:#245E55; --dom-M:#4F9FB0; --dom-B:#E0662A; --dom-X:#6C77B8; --dom-O:#C99A00; --dom-N:#A79F91;
+  /* kính, lớp phủ, bóng */
+  --glass:rgba(249,249,249,.78); --sidebar-bg:rgba(236,236,240,.82); --blur:saturate(180%) blur(20px);
+  --overlay:rgba(0,0,0,.35); --scrim:rgba(0,0,0,.72); --scrim-strong:rgba(0,0,0,.92); --toast-bg:rgba(40,40,42,.94);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.18); --shadow:0 6px 20px rgba(0,0,0,.25); --shadow-lg:0 20px 60px rgba(0,0,0,.35);
+  /* bo góc, nét kẻ, font */
+  --radius-xs:5px; --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-pill:999px; --hair:.5px; --bento:20px; --bento-gap:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --print-paper:#FFFFFF; --print-cut:#555555; --print-hair:#9A9A9A;
+  /* kính mica (v6.3, style glass) — sidebar + toolbar */
+  --glass-bg:rgba(255,255,255,.45); --glass-bg-hi:rgba(255,255,255,.96); --glass-bg-thick:rgba(242,242,247,.9);
+  --glass-border:rgba(255,255,255,.85); --glass-hi:inset 0 1px 0 #FFFFFF;
+  --glass-shadow:0 8px 22px rgba(0,0,0,.12);
+  --glass-blur:blur(28px) saturate(170%); --glass-text-2:#3C3C43;
+  color-scheme:light;
 }
+html[data-theme=dark]{
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --text:#FFFFFF; --text-2:#98989F; --line:#38383A;
+  --accent:#0A84FF; --accent-soft:rgba(10,132,255,.25);
+  --ok-bg:rgba(48,209,88,.2); --ok-text:#7EE59A; --warn-bg:rgba(255,159,10,.2); --warn-text:#FFB340;
+  --danger:#FF6961; --success:#30D158; --kw-bg:rgba(10,132,255,.22); --seg-active:#636366;
+  --glass:rgba(30,30,32,.78); --sidebar-bg:rgba(28,28,30,.85); --overlay:rgba(0,0,0,.6); --toast-bg:rgba(72,72,74,.96);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.5); --shadow:0 6px 20px rgba(0,0,0,.6); --shadow-lg:0 20px 60px rgba(0,0,0,.7);
+  --glass-bg:rgba(255,255,255,.10); --glass-bg-hi:rgba(255,255,255,.16); --glass-bg-thick:rgba(10,10,12,.9);
+  --glass-border:rgba(255,255,255,.35); --glass-hi:inset 0 1px 0 rgba(255,255,255,.5);
+  --glass-shadow:0 8px 22px rgba(0,0,0,.35); --glass-text-2:#D1D1D6;
+  color-scheme:dark;
+}
+/* dự phòng: giảm trong suốt / không hỗ trợ backdrop-filter → kính thành nền đặc */
+@media (prefers-reduced-transparency: reduce){
+  :root,html[data-theme=dark]{--glass:var(--surface);--sidebar-bg:var(--surface);--glass-bg:var(--surface);--glass-bg-hi:var(--accent-soft);--glass-bg-thick:var(--bg);--glass-border:var(--line);--glass-hi:0 0 0 transparent;--glass-blur:none;--blur:none;--glass-text-2:var(--text-2)}
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  :root,html[data-theme=dark]{--glass:var(--surface);--sidebar-bg:var(--surface);--glass-bg:var(--surface);--glass-bg-hi:var(--accent-soft);--glass-bg-thick:var(--bg);--glass-border:var(--line);--glass-hi:0 0 0 transparent;--glass-blur:none;--blur:none;--glass-text-2:var(--text-2)}
+}
+/* ===== Phong cách (v6.2): html[data-style] — chỉ ghi đè biến; glass = bộ mặc định ở trên =====
+   mọi biến đặt ở khối sáng phải đặt lại ở khối tối (cùng độ ưu tiên với html[data-theme=dark]) */
+html[data-style=hextech],html[data-style=linear]{
+  --glass:var(--surface);--sidebar-bg:var(--surface);--glass-bg:var(--surface);--glass-bg-hi:var(--accent-soft);--glass-bg-thick:var(--bg);--glass-border:var(--line);--glass-hi:0 0 0 transparent;--glass-blur:none;--blur:none;--glass-text-2:var(--text-2);
+  --radius-xs:3px;
+}
+/* hextech (v6.4) = theme "Legacy" của Showdown Calc. LUÔN TỐI: không có khối sáng, không phân biệt data-theme.
+   Mỗi biến mà khối sáng/tối của app đặt đều được đặt lại ở đây (selector chỉ 1 thuộc tính → thắng html[data-theme=dark] vì đứng sau) */
+html[data-style=hextech]{
+  color-scheme:dark;
+  --ink:#05080f; --bg:#05080f; --surface:#0a111d; --surface-2:#101a2a; --surface-3:#172338;
+  --text:#ece4d1; --text-2:#8a90a3; --line:rgba(199,163,98,.35);
+  --gold:#c7a362; --gold-hi:#f2d99c; --gold-lo:#5e4a29;
+  --accent:#c7a362; --accent-text:#f2d99c; --on-accent:#05080f; --accent-soft:rgba(199,163,98,.16);
+  --ok:#62d996; --ok-bg:rgba(98,217,150,.14); --ok-text:#62d996;
+  --warn:#f1b84c; --warn-bg:rgba(241,184,76,.14); --warn-text:#f1b84c;
+  --danger:#ff5f5f; --danger-bg:#ff5f5f; --on-danger:#05080f; --success:#62d996; --on-success:#05080f;
+  --kw-bg:rgba(199,163,98,.16); --seg-active:#c7a362; --toast-bg:#172338; --overlay:rgba(5,8,15,.74);
+  --knob:#ece4d1; --on-dark:#ece4d1;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.5); --shadow:0 6px 20px rgba(0,0,0,.55); --shadow-lg:0 20px 60px rgba(0,0,0,.65);
+  --glass-shadow:0 0 0 transparent;
+  --radius-xs:2px; --radius-sm:2px; --radius:2px; --radius-lg:2px; --radius-pill:2px; --hair:1px; --bento:0px; --bento-gap:12px;
+  --font-display:"Josefin Sans","Lexend",system-ui,sans-serif; --font-body:"Lexend",system-ui,sans-serif; --font:var(--font-body);
+  --gold-grad:linear-gradient(180deg,var(--gold-hi),var(--gold)); --btn-grad:linear-gradient(180deg,var(--surface-3),var(--surface-2));
+  --edge:linear-gradient(180deg,var(--gold),var(--gold-lo)); --ec1:var(--gold); --ec2:var(--gold-lo);
+}
+html[data-style=linear]{
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F4F4F5; --text:#09090B; --text-2:#52525B; --line:#E4E4E7;
+  --accent:#18181B; --accent-text:#18181B; --on-accent:#FFFFFF; --accent-soft:rgba(24,24,27,.06);
+  --ok-bg:#F0FDF4; --ok-text:#15803D; --warn-bg:#FFFBEB; --warn-text:#B45309;
+  --kw-bg:rgba(24,24,27,.06); --seg-active:#FFFFFF; --toast-bg:rgba(24,24,27,.96); --overlay:rgba(9,9,11,.3);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05); --shadow:0 1px 2px rgba(0,0,0,.06); --shadow-lg:0 8px 24px rgba(0,0,0,.08);
+  --glass-shadow:0 1px 2px rgba(0,0,0,.04);
+  --radius-sm:5px; --radius:6px; --radius-lg:8px; --hair:1px; --bento:12px;
+}
+html[data-style=linear][data-theme=dark]{
+  --bg:#09090B; --surface:#111113; --surface-2:#18181B; --text:#FAFAFA; --text-2:#A1A1AA; --line:#27272A;
+  --accent:#FAFAFA; --accent-text:#FAFAFA; --on-accent:#09090B; --accent-soft:rgba(250,250,250,.08);
+  --ok-bg:rgba(34,197,94,.12); --ok-text:#4ADE80; --warn-bg:rgba(245,158,11,.12); --warn-text:#FBBF24;
+  --kw-bg:rgba(250,250,250,.08); --seg-active:#27272A; --toast-bg:rgba(39,39,42,.98); --overlay:rgba(0,0,0,.6);
+  --shadow-sm:0 0 0 transparent; --shadow:0 0 0 transparent; --shadow-lg:0 12px 32px rgba(0,0,0,.5);
+  --glass-shadow:0 0 0 transparent;
+}
+/* nút chính ở chế độ tối: rule "html[data-theme=dark] button" (ưu tiên cao hơn button.pri) làm mất nền accent;
+   glass giữ nguyên như cũ, hai phong cách mới có --on-accent tối nên phải trả nền accent để chữ đọc được */
+html[data-theme=dark] button.pri{background:var(--accent);color:var(--on-accent)}
+/* nhóm chọn phong cách ở chân sidebar: 3 nút chia đều cho vừa 220px */
+#styleSeg{display:flex}#styleSeg button{flex:1;padding:0 6px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font-family:var(--mono);color:var(--ink);background:var(--paper);font-size:13px}
-button,select,input,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
-button{background:var(--paper);border:var(--line);padding:6px 12px;cursor:pointer;border-radius:0}
-button:hover{background:var(--paper2)}
-button.dark{background:var(--ink);color:var(--paper)}
-button.orange{background:var(--tang)}
-select,input[type=text]{border:var(--line);background:var(--paper2);padding:5px 8px;border-radius:0}
+body{font-family:var(--font);color:var(--text);background:var(--bg);font-size:14px;-webkit-font-smoothing:antialiased}
+button,select,input,textarea{font-family:inherit;font-size:14px;color:var(--text)}
+button{background:var(--surface);border:var(--hair,.5px) solid var(--line);border-radius:var(--radius-sm);min-height:30px;padding:0 12px;cursor:pointer;color:var(--text)}
+html[data-theme=dark] button{background:var(--surface-2)}
+button:hover{filter:brightness(.97)}
+button:active{filter:brightness(.92)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
+button.dng{color:var(--danger)}
+button.ghost{background:transparent;border-color:transparent;color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=search],select,textarea{border:var(--hair,.5px) solid var(--line);background:var(--surface);border-radius:var(--radius-sm);min-height:30px;padding:0 10px}
+html[data-theme=dark] input[type=text],html[data-theme=dark] input[type=search],html[data-theme=dark] select,html[data-theme=dark] textarea{background:var(--surface-2)}
+textarea{padding:10px;line-height:1.5;font-family:var(--font-mono);font-size:13px}
+input::placeholder,textarea::placeholder{color:var(--text-2)}
+[hidden]{display:none!important}
 
-/* ---- khung app ---- */
-.app{display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) 60px;height:100vh}
-.side{grid-row:1/4;border-right:var(--line);display:flex;flex-direction:column;align-items:center;padding-top:70px;gap:22px}
-.nav{background:none;border:none;text-align:center;font-size:11px;padding:4px;width:76px}
-.nav svg{display:block;margin:0 auto 4px}
-.nav.on{color:var(--tang)}
-.top{background:var(--mustard);border-bottom:var(--line);display:flex;align-items:center;gap:10px;padding:0 14px}
-.top input{flex:1;max-width:520px;background:var(--paper)}
-.chip{border:var(--line);padding:3px 9px;font-size:12px;background:var(--paper);cursor:pointer;user-select:none;display:inline-block}
-.chip.on{background:var(--tang)}
-.main{overflow:hidden;position:relative}
-.view{position:absolute;inset:0;display:none}
-.view.on{display:grid}
-.bar{grid-column:2;background:var(--tang);border-top:var(--line);display:flex;align-items:center;gap:14px;padding:0 14px}
-.bar .mini{width:30px;aspect-ratio:63/88;border:var(--line);background:var(--paper) center/cover}
-.bar .grow{flex:1;min-width:0}
-.bar b{font-weight:600}
+/* ---- khung app: sidebar macOS + nội dung ---- */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);height:100vh}
+/* kính: vật liệu dùng chung (--glass-bw chỉ đặt ở style glass = viền 1px; style khác dùng --hair) */
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:var(--glass-bw,var(--hair)) solid var(--glass-border);box-shadow:var(--glass-hi),var(--glass-shadow)}
+/* sidebar + toolbar là kính phẳng gắn mép: giữ nét kẻ phân vùng, bỏ bóng nổi */
+.side.glass{background:var(--sidebar-bg);border:0;border-right:var(--hair) solid var(--line);box-shadow:var(--glass-hi);position:relative;z-index:1}
+.side{padding:18px 10px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;font-size:15px;padding:4px 10px 14px;letter-spacing:-.01em}
+.brand small{display:block;font-weight:400;color:var(--text-2);font-size:12px;margin-top:2px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent!important;border:0;border-radius:var(--radius-xs);min-height:34px;padding:0 10px;font-size:14px}
+.nav svg{flex:none;color:var(--accent)}
+.nav:hover{background:var(--surface-2)!important;filter:none}
+.nav.on{background:var(--accent-soft)!important;color:var(--accent);font-weight:600}
+.sep{height:.5px;background:var(--line);margin:10px 10px}
+.main{overflow:hidden;position:relative;min-width:0}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.toolbar{display:flex;align-items:center;gap:10px;padding:10px 16px;flex:none;flex-wrap:wrap;min-height:54px}
+.toolbar.glass{border:0;border-bottom:var(--hair) solid var(--line);box-shadow:var(--glass-hi)}
+.toolbar h1{font-size:17px;margin:0;font-weight:700;margin-right:auto}
+.sbox{position:relative;flex:1;max-width:420px;min-width:200px}
+.sbox svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-2);pointer-events:none}
+.sbox input{width:100%;padding-left:32px;border-radius:var(--radius-pill);min-height:32px;background:var(--surface-2);border-color:transparent}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--radius-sm);padding:2px;gap:2px}
+.seg button{border:0;background:transparent!important;min-height:26px;border-radius:var(--radius-xs);padding:0 10px;font-size:13px}
+.seg button.on{background:var(--seg-active)!important;box-shadow:var(--shadow-sm);font-weight:600}
+
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border-radius:var(--radius-pill);background:var(--surface-2);font-size:13px;cursor:pointer;user-select:none;white-space:nowrap}
+.chip:hover{filter:brightness(.96)}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dc,var(--dom-N));flex:none}
+.d-F{--dc:var(--dom-F)}.d-C{--dc:var(--dom-C)}.d-M{--dc:var(--dom-M)}.d-B{--dc:var(--dom-B)}.d-X{--dc:var(--dom-X)}.d-O{--dc:var(--dom-O)}.d-N{--dc:var(--dom-N)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:var(--radius-pill);background:var(--surface-2);font-size:12.5px}
+.btag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--radius-pill);font-size:12px;font-weight:600;white-space:nowrap}
+.btag.ok{background:var(--ok-bg);color:var(--ok-text)}
+.btag.miss{background:var(--warn-bg);color:var(--warn-text)}
+.bnone{font-size:12px;color:var(--text-2)}
+.note{font-size:12.5px;color:var(--text-2);line-height:1.55}
+.count{font-size:12.5px;color:var(--text-2);margin-left:auto}
+.cap{font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px 4px}
+.group{background:var(--surface);border-radius:var(--radius);overflow:hidden;border:var(--hair) solid var(--line)}
+.group>*+*{border-top:var(--hair) solid var(--line)}
 
 /* ---- thư viện ---- */
-#vLib{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
-.libLeft{display:flex;flex-direction:column;min-height:0;border-right:var(--line)}
-.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:var(--line);align-items:center}
-.grid{overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;align-content:start}
-.tile{cursor:pointer;font-size:11px}
-.tile .im{aspect-ratio:63/88;border:var(--line);background:var(--paper2) center/cover no-repeat}
+#vLib .body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 440px}
+.gridwrap{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px;align-content:start}
+.tile{cursor:pointer;font-size:12px;position:relative;border-radius:var(--radius-sm)}
+.tile .im{aspect-ratio:63/88;border-radius:var(--radius-sm);background:var(--surface-2) center/cover no-repeat;box-shadow:var(--shadow-sm)}
 .tile.land .im{background-size:contain}
-.tile.sel .im{outline:3px solid var(--tang);outline-offset:1px}
-.tile .nm{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .cd{color:#6b665d}
+.tile.sel .im{outline:3px solid var(--accent);outline-offset:2px}
+.tile .nm{margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .cd{color:var(--text-2);font-family:var(--font-mono);font-size:11px}
+/* giá TCGplayer + thẻ chưa dịch (v6.5): chỉ dùng biến chung nên theo được mọi phong cách */
+.tile .im{position:relative}
+.pp{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:600;line-height:1.55;padding:0 6px;border-radius:var(--radius-pill);background:var(--scrim);color:var(--on-dark);font-variant-numeric:tabular-nums;pointer-events:none}
+.prow{display:flex;align-items:baseline;gap:10px;line-height:1.7;font-variant-numeric:tabular-nums;font-size:14px}
+.prow>:first-child{flex:1;min-width:0}
+.price .prow b{min-width:64px;text-align:right}
+.pvnd{color:var(--text-2);font-size:13px}
+.pn{margin-top:6px}
+.plink{display:flex;align-items:center;min-height:32px;margin-top:2px;color:var(--accent-text,var(--accent));font-weight:600;text-decoration:underline;text-underline-offset:3px;width:fit-content;font-size:14px}
+.psum{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.psum .pvnd,.psum .pn{color:var(--text)}                /* nằm trên nền surface-2 của panel deck/bulk: --text-2 chỉ đạt 4.3:1 */
+.bkval{margin:0}.bkval .psum{margin-top:0}
+.tag.untr{background:var(--warn-bg);color:var(--warn-text);font-weight:600}
+.txt.en{line-height:1.7}
+.bq{position:absolute;right:5px;top:5px;font-size:12px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);font-family:var(--font-mono);background:var(--success);color:var(--on-success)}
 .more{grid-column:1/-1;justify-self:center}
-.count{font-size:11px;color:#6b665d;margin-left:auto}
 
-/* ---- trang sách (chi tiết thẻ) ---- */
-/* trên: ảnh thẻ (mọi biến thể cạnh nhau) — dưới: bản dịch, cuộn riêng */
-.book{overflow:hidden;padding:16px}
-.spread{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58fr) minmax(0,42fr);border:var(--line);height:100%}
-.page{padding:18px;min-width:0}
-.page.l{border-bottom:var(--line);display:flex;min-height:0;padding:14px;overflow:hidden}
-.cards{flex:1;min-width:0;min-height:0;display:flex;justify-content:flex-start;align-items:flex-start;gap:14px}
-.cards figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
-.cards img{display:block}
-.cards.multi figure.on img{outline:3px solid var(--tang);outline-offset:2px}
-.cards figcaption{font-size:11px;white-space:nowrap;background:#DDD6CA;padding:3px 10px}
-.page.r{overflow:auto;min-height:0}
-.page.r h2{font-size:18px;margin:0 0 8px;font-weight:600}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tag{border:var(--line);padding:2px 8px;font-size:11px;background:var(--paper)}
-.sec{border-top:var(--line);padding-top:10px;margin-top:12px}
-.sec h3{font-size:12px;margin:0 0 8px;font-weight:600;letter-spacing:.04em}
-.txt{line-height:1.75;font-size:13.5px}
-.kw{background:var(--pink);border:1px solid var(--ink);padding:0 4px;white-space:nowrap}
-.sym{display:inline-block;border:1px solid var(--ink);padding:0 4px;font-size:11px;line-height:16px;vertical-align:1px;background:var(--paper2)}
-.sym.en{border-radius:50%;min-width:18px;text-align:center;padding:0;background:#fff}
-.sym.ex{background:var(--ink);color:var(--paper)}
+/* ---- panel chi tiết thẻ ---- */
+.book{overflow:auto;border-left:var(--hair) solid var(--line);background:var(--bg);padding:18px;min-height:0}
+.cards{display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.cards figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex:1 1 150px;max-width:300px}
+.cards img{display:block;width:100%;height:auto;border-radius:var(--radius);box-shadow:var(--shadow)}
+.cards.multi figure.on img{outline:3px solid var(--accent);outline-offset:2px}
+/* chọn bản in (v6.8): ảnh là nút chọn (aria-pressed) · kính lúp ở góc trên phải mở lớp phóng to */
+.cards figure{position:relative}
+.cards .vsel{display:block;width:100%;min-height:0;padding:0;margin:0;border:0;background:none;border-radius:var(--radius);cursor:pointer}
+.cards .vsel:hover,.cards .vsel:active,.cards .zbtn:hover,.cards .zbtn:active{filter:none}
+.cards .vsel:focus-visible,.cards .zbtn:focus-visible{outline:2px dashed var(--text);outline-offset:4px}
+.cards .zbtn{position:absolute;top:0;right:0;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center}
+.cards .zbtn i{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.62);color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.cards .zbtn:hover i{background:rgba(0,0,0,.85)}
+.cards .zbtn svg{display:block}
+.zoom{position:fixed;inset:0;z-index:55;background:var(--scrim-strong);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out}
+.zoom[hidden]{display:none}
+.zoom img{max-width:100%;max-height:100%;border-radius:var(--radius)}
+.cards figcaption{font-size:11px;color:var(--text-2);font-family:var(--font-mono)}
+.page h2{font-size:22px;margin:16px 0 8px;font-weight:700;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.acts{display:flex;gap:8px;margin:12px 0 4px}.acts button{flex:1;min-height:36px}
+.sec{background:var(--surface);border-radius:var(--radius);padding:14px;margin-top:12px;border:var(--hair) solid var(--line)}
+.sec h3{font-size:12px;margin:0 0 8px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em}
+.txt{line-height:1.75;font-size:14.5px}
+.kw{background:var(--kw-bg);color:var(--accent);padding:0 5px;border-radius:var(--radius-xs);font-weight:600;white-space:nowrap}
+.sym{display:inline-block;padding:0 6px;font-size:11.5px;line-height:17px;vertical-align:1px;background:var(--surface-2);border-radius:var(--radius-xs)}
+.sym.en{border-radius:50%;min-width:19px;text-align:center;padding:0;font-weight:600}
+.sym.ex{background:var(--text);color:var(--bg)}
+.sym.d-F{background:var(--dom-F);color:var(--on-dom)}.sym.d-C{background:var(--dom-C);color:var(--on-dom)}.sym.d-M{background:var(--dom-M);color:var(--on-dom)}.sym.d-B{background:var(--dom-B);color:var(--on-dom)}.sym.d-X{background:var(--dom-X);color:var(--on-dom)}.sym.d-O{background:var(--dom-O);color:var(--on-dom)}
 .kwrow{margin:0 0 8px;line-height:1.6}
-.empty{color:#6b665d;font-style:italic}
-.d-F{background:var(--red);color:#fff}.d-C{background:var(--tea);color:#fff}.d-M{background:var(--sky)}
-.d-B{background:var(--tang)}.d-X{background:var(--lav);color:#fff}.d-O{background:var(--mustard)}.d-N{background:#cfc8bb}
+.empty{color:var(--text-2);font-style:italic}
 
 /* ---- build deck ---- */
-#vDeck{grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr)}
-.deckL{border-right:var(--line);display:flex;flex-direction:column;padding:12px;gap:10px;min-height:0}
-.deckL textarea{flex:1;min-height:200px;border:var(--line);background:var(--paper2);padding:10px;resize:none;line-height:1.5}
-.deckR{overflow:auto;padding:12px}
-.dsec h3{font-size:12px;margin:14px 0 8px;font-weight:600;border-bottom:var(--line);padding-bottom:4px}
-.drow{display:grid;grid-template-columns:30px 46px minmax(0,1fr) 210px;gap:10px;align-items:center;padding:4px 0}
-.drow .th{width:46px;aspect-ratio:63/88;border:var(--line);background:center/cover}
+#vDeck .body{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr)}
+.deckL{border-right:var(--hair) solid var(--line);display:flex;flex-direction:column;padding:14px;gap:10px;min-height:0;overflow:auto}
+.deckL textarea{flex:1;min-height:220px;resize:none}
+.deckR{overflow:auto;padding:16px 20px}
+.dkHead{display:flex;align-items:center;gap:8px}.dkHead b{flex:1;font-size:15px}
+.dkList{display:flex;flex-direction:column;gap:12px}
+.saved{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+.saved button{border:0;border-radius:0;background:transparent!important}
+.saved .open{text-align:left;display:flex;flex-direction:column;gap:2px;padding:9px 12px;min-height:54px}
+.saved .open b{font-weight:600}
+.saved .open small{color:var(--text-2);font-size:12px}
+.saved .open.cur{background:var(--accent-soft)!important}
+.minibar{height:4px;border-radius:var(--radius-xs);background:var(--surface-2);margin-top:3px;max-width:160px}
+.minibar i,.pbar i{display:block;height:100%;border-radius:var(--radius-xs);background:var(--success)}
+.opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pc{background:var(--surface);border:var(--hair) solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:12px 0}
+.pc .pt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.pc .pt span{color:var(--warn-text);font-weight:600}.pc .pt span.fullc{color:var(--ok-text)}
+.pbar{height:8px;border-radius:var(--radius-xs);background:var(--surface-2);margin-top:10px;overflow:hidden}
+.dsec{margin-top:16px}
+.dsec h3{font-size:12px;margin:0 0 6px 4px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em}
+.drow{display:grid;grid-template-columns:34px 46px minmax(0,1fr) 190px;gap:10px;align-items:center;padding:6px 12px;min-height:60px}
+.drow.live{grid-template-columns:34px 46px minmax(0,1fr)}
+.drow b{font-family:var(--font-mono);color:var(--text-2)}
+.drow .th{width:46px;aspect-ratio:63/88;border-radius:var(--radius-xs);background:var(--surface-2) center/cover}
+.drow .dn{font-weight:500}.drow .dsub{margin-top:3px}
 .drow select{width:100%}
-.drow.err{color:var(--red)}
-.opts{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.note{font-size:11px;color:#6b665d;line-height:1.5}
-.dkHead{display:flex;align-items:center;gap:8px}.dkHead b{flex:1;font-size:14px}
-.dkList{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
-.saved{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.saved .open{text-align:left;display:flex;flex-direction:column;gap:2px;padding:8px 12px}
-.saved .open small{color:#6b665d;font-size:11px}
-.saved .open.cur{background:var(--tang)}.saved .open.cur small{color:var(--ink)}
-.deckL input[type=text]{border:var(--line);background:var(--paper2);padding:8px 10px}
-.dkEmpty{padding:40px 10px;text-align:center}
+.drow.err{color:var(--danger)}
+.dkEmpty{padding:60px 10px;text-align:center}
+
+/* ---- bulk ---- */
+.scroll{flex:1;overflow:auto;padding:16px 20px;min-height:0}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.brow{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 12px;min-height:64px}
+.brow .th{width:46px;aspect-ratio:63/88;border-radius:var(--radius-xs);background:var(--surface-2) center/cover;cursor:pointer}
+.brow .bn2{cursor:pointer;font-weight:500}.brow small{color:var(--text-2);display:block;font-weight:400;font-size:12px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:32px;padding:0;font-size:17px}
+.step b{min-width:34px;text-align:center;font-family:var(--font-mono)}
+.msg{background:var(--surface);border:var(--hair) solid var(--line);border-radius:var(--radius);padding:10px 14px;line-height:1.6}
+.msg.warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent}
 
 /* ---- keyword ---- */
-#vKw{overflow:auto;padding:18px;display:none;align-content:start}
-#vKw.on{display:block}
 .kwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.kwcard{border:var(--line);padding:12px;background:var(--paper2)}
+.kwcard{background:var(--surface);border:var(--hair) solid var(--line);border-radius:var(--radius);padding:14px;line-height:1.6}
+
+/* ---- modal ---- */
+.mbg{position:fixed;inset:0;z-index:50;background:var(--overlay);display:flex;align-items:center;justify-content:center}
+.modal{width:min(420px,92vw);background:var(--bg);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-lg);max-height:80vh;overflow:auto}
+.modal h3{margin:0 0 4px;text-align:center;font-size:16px}
+.modal .sub2{text-align:center;color:var(--text-2);font-size:13px;margin-bottom:12px;line-height:1.5}
+.modal .group button{width:100%;text-align:left;border:0;border-radius:0;background:transparent!important;min-height:44px;padding:6px 14px;color:var(--text)}
+.modal .group button:hover{background:var(--surface-2)!important}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;background:var(--toast-bg);color:var(--on-dark);padding:9px 16px;border-radius:var(--radius-pill);font-size:13px;pointer-events:none}
+
+/* ---- bento: mỗi vùng là một khối bo cong nổi trên nền, cách nhau --bento-gap ---- */
+.app{padding:var(--bento-gap);gap:var(--bento-gap);background:var(--bg)}
+.side,.side.glass{border-radius:var(--bento);border:var(--hair) solid var(--line)}
+.view{gap:var(--bento-gap)}
+.toolbar,.toolbar.glass{border-radius:var(--bento);border:var(--hair) solid var(--line)}
+#vLib .body,#vDeck .body{gap:var(--bento-gap)}
+.gridwrap,.book,.deckL,.deckR,.scroll{background:var(--surface);border:var(--hair) solid var(--line);border-radius:var(--bento)}
+.book .sec,.deckR .pc,.deckR .group,.scroll .group,.scroll .msg,.scroll .kwcard,.scroll .pc{background:var(--surface-2);border-color:transparent}
+.side .seg{display:flex}.side .seg button{flex:1;min-width:0;padding:0 4px}
 
 /* =========================================================
    2. IN A4 — 63×88 mm, khe 3 mm, 3×3 thẻ/trang, vạch cắt
    ========================================================= */
 #printArea{display:none}
-.preview{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
-.preview .sheet{zoom:.42;box-shadow:0 0 0 3px var(--ink)}
-.sheet{width:210mm;height:297mm;position:relative;background:#fff;overflow:hidden}
+.preview{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px}
+.preview .sheet{zoom:.42;box-shadow:var(--shadow)}
+.sheet{width:210mm;height:297mm;position:relative;background:var(--print-paper);overflow:hidden}
 .pcard{position:absolute;width:63mm;height:88mm;overflow:hidden}
-.pcard.hair{outline:.1mm solid #9a9a9a}
+.pcard.hair{outline:.1mm solid var(--print-hair)}
 .pcard img{width:100%;height:100%;object-fit:cover;display:block}
 .pcard.land img{position:absolute;width:88mm;height:63mm;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);object-fit:cover}
-.cm{position:absolute;background:#555}
+.cm{position:absolute;background:var(--print-cut)}
 @media print{
   @page{size:A4 portrait;margin:0}
-  body{background:#fff}
-  .app{display:none}
+  body{background:var(--print-paper)}
+  .app,#toast,.mbg{display:none!important}
   #printArea{display:block}
   .sheet{page-break-after:always;break-after:page}
+}
+@media (max-width:1100px){
+  .app{grid-template-columns:64px minmax(0,1fr)}
+  .nav span,.brand small,.brand b{display:none}
+  .nav{justify-content:center;padding:0}
+  /* sidebar hẹp: 2 bộ chọn xếp dọc, chữ nhỏ, không tràn */
+  .side{padding:14px 6px}
+  #styleCap,.side .seg .lg{display:none}
+  .side .seg{flex-direction:column;margin:0 0 8px!important}
+  .side .seg{padding:2px 1px}
+  .side .seg button{font-size:11px;letter-spacing:-.02em;min-height:28px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* sidebar hẹp dạng viên thuốc: hai đầu là nửa hình tròn, mọi thứ bên trong cũng bo tròn theo */
+  .side,.side.glass{border-radius:999px;padding:26px 7px}
+  .side .nav{border-radius:999px;min-height:40px}
+  .side .sep{margin:10px 12px}
+  .side .seg{border-radius:18px;padding:3px}
+  .side .seg button{border-radius:999px}
+  #vLib .body{grid-template-columns:minmax(0,1fr) 340px}
+  #vDeck .body{grid-template-columns:280px minmax(0,1fr)}
+}
+/* =========================================================
+   KÍNH MICA (v6.3) — chỉ áp khi html[data-style=glass]; Hextech/Linear không dùng biến/luật nào dưới đây
+   ========================================================= */
+:root{
+  /* bảng màu rune (dùng chung mobile + desktop): -a strong · -d deep · -p pastel */
+  --rF-a:#FF3B30; --rF-d:#C4002B; --rF-p:#FFD6D2;  --rC-a:#30D158; --rC-d:#0B7A3B; --rC-p:#D3F7DE;
+  --rM-a:#0A84FF; --rM-d:#0040DD; --rM-p:#CFE6FF;  --rB-a:#FF9F0A; --rB-d:#A84300; --rB-p:#FFE5C2;
+  --rX-a:#BF5AF2; --rX-d:#6B12B8; --rX-p:#EEDCFF;  --rO-a:#FFD60A; --rO-d:#8A6A00; --rO-p:#FFF4C2;
+  /* grain: nhiễu feTurbulence ô 180px lặp, độ đậm nướng sẵn trong SVG (.10 tối · .05 sáng · .04 trên trắng) */
+  --grain-10:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");
+  --grain-05:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  --grain-04:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+}
+html[data-style=glass]{
+  --glass:var(--glass-bg); --blur:var(--glass-blur); --sidebar-bg:var(--glass-bg);
+  --glass-bw:1px; --glass-ring:rgba(255,255,255,.5); --glass-top:#FFFFFF; --glass-text:#111111; --grain:var(--grain-05); --grain-mode:overlay;
+  --neutral:linear-gradient(180deg,#F5F5F7,#E8E8ED);
+}
+html[data-style=glass][data-theme=dark]{
+  --glass-bg:rgba(0,0,0,.5); --glass-bg-hi:rgba(255,255,255,.14); --glass-border:rgba(255,255,255,.22); --glass-hi:inset 0 1px 0 rgba(255,255,255,.22);
+  --glass-ring:rgba(255,255,255,.16); --glass-top:rgba(255,255,255,.7);
+  --glass-text:#FFFFFF; --grain:var(--grain-10); --neutral:linear-gradient(180deg,#1C1C1E,#000000);
+}
+html[data-style=glass]{--accent-text:#0062CC}
+html[data-style=glass][data-theme=dark]{--accent-text:#5AB0FF}
+/* nền chung (thư viện, deck, in, bulk, keyword): trung tính + grain; chỉ màn hình (bản in giữ nền giấy) */
+@media screen{
+  html[data-style=glass] body{background:var(--grain) 0 0/180px 180px repeat,var(--neutral) 0 0/100% 100% no-repeat;background-blend-mode:var(--grain-mode),normal}
+  html[data-style=glass] .app{background:transparent}
+}
+/* ô tìm kiếm: vật liệu mica */
+html[data-style=glass] .sbox input{background:var(--glass-bg);border-width:0;box-shadow:inset 0 0 0 .5px var(--glass-ring),inset 0 .5px 0 var(--glass-top)}
+/* viền kính mỏng 0.5px: WebView làm tròn border<1px lên 1px nên vẽ viền + vạch sáng mép trên bằng inset box-shadow (chỉnh độ sáng ở --glass-ring/--glass-top).
+   .side/.toolbar giữ đường kẻ --line riêng nên loại trừ */
+html[data-style=glass] .glass:not(.side):not(.toolbar){border-width:0;box-shadow:inset 0 0 0 .5px var(--glass-ring),inset 0 .5px 0 var(--glass-top),var(--glass-shadow)}
+/* panel chi tiết (.book, bo --bento): gradient theo rune (--ra/--rd/--rp/--rb do runeBg() đặt) + grain; nền không cuộn theo nội dung */
+html[data-style=glass] .book{
+  --rgrad:linear-gradient(155deg,var(--rp) 0%,var(--ra) 55%,var(--rb) 100%);
+  background:var(--grain) 0 0/180px 180px repeat,var(--rgrad) 0 0/100% 100% no-repeat;background-blend-mode:var(--grain-mode),normal;color:var(--glass-text)}
+html[data-style=glass][data-theme=dark] .book{--rgrad:linear-gradient(155deg,var(--ra) 0%,var(--rb) 30%,#000000 72%)}
+html[data-style=glass] .book.cl{--rgrad:linear-gradient(#FFFFFF,#FFFFFF);--grain:var(--grain-04);--grain-mode:multiply}
+html[data-style=glass]:not([data-theme=dark]) .book.cl{--glass-bg:rgba(0,0,0,.04);--glass-border:rgba(0,0,0,.10);--glass-ring:rgba(0,0,0,.10)}
+html[data-style=glass][data-theme=dark] .book.cl{--rgrad:linear-gradient(#000000,#000000);--grain:var(--grain-10);--grain-mode:overlay}
+/* khối nội dung + nút phụ trong panel thành kính */
+html[data-style=glass] .book :is(.dinfo,.sec),html[data-style=glass] .book .acts button:not(.pri){background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-width:0;box-shadow:inset 0 0 0 .5px var(--glass-ring),inset 0 .5px 0 var(--glass-top),var(--glass-shadow);color:var(--glass-text)}
+html[data-style=glass] .book .dinfo{border-radius:var(--radius);padding:14px;margin-top:16px}
+html[data-style=glass] .book .dinfo h2{margin-top:0}
+html[data-style=glass] .book .dinfo .meta{margin-bottom:0}
+html[data-style=glass] .book :is(.sec h3,.bnone,.empty,.pvnd,.pn,.plink){color:var(--glass-text)}
+html[data-style=glass] .book .tag.untr{background:linear-gradient(var(--warn-bg),var(--warn-bg)) var(--surface)}
+/* chữ nằm thẳng trên gradient (mã thẻ): sáng dùng #000 để đạt >=4.5:1 ở điểm xấu nhất; tối thêm bóng chữ nhẹ */
+html[data-style=glass] .book .cards figcaption{color:#000000}
+html[data-style=glass][data-theme=dark] .book .cards figcaption{color:#FFFFFF;text-shadow:none;background:rgba(0,0,0,.55);border-radius:999px;padding:2px 10px}
+/* chữ/tag bán trong suốt trên kính → lót nền đặc để đọc rõ trên mọi màu rune */
+html[data-style=glass] .book .kw{background:linear-gradient(var(--kw-bg),var(--kw-bg)) var(--surface);color:var(--accent-text)}
+html[data-style=glass] .book .btag.ok{background:linear-gradient(var(--ok-bg),var(--ok-bg)) var(--surface)}
+html[data-style=glass] .book .btag.miss{background:linear-gradient(var(--warn-bg),var(--warn-bg)) var(--surface)}
+/* nút chính "Vào deck": sáng = nền rune đậm chữ trắng · tối = nền trắng chữ rune đậm · colorless = đen/trắng */
+html[data-style=glass] .book .acts button.pri{background:var(--rd);color:#FFFFFF;border-color:transparent}
+html[data-style=glass][data-theme=dark] .book .acts button.pri{background:#FFFFFF;color:var(--rd)}
+html[data-style=glass] .book.cl .acts button.pri{background:#000000;color:#FFFFFF}
+html[data-style=glass][data-theme=dark] .book.cl .acts button.pri{background:#FFFFFF;color:#000000}
+/* dự phòng kính mica: kính thành nền đặc có viền (gradient + grain vẫn giữ) — kể cả trên nền colorless trắng */
+@media (prefers-reduced-transparency: reduce){
+  html[data-style=glass]:not([data-theme=dark]) :is(.detail,.book).cl{--glass-bg:var(--surface);--glass-border:var(--line);--glass-ring:var(--line)}
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  html[data-style=glass]:not([data-theme=dark]) :is(.detail,.book).cl{--glass-bg:var(--surface);--glass-border:var(--line);--glass-ring:var(--line)}
+}
+/* =========================================================
+   HEXTECH "LEGACY" (v6.4) — chỉ áp khi html[data-style=hextech]; luôn tối (token ở khối phong cách phía trên)
+   Phông tự lưu trong fonts/ (OFL): Josefin Sans 600–700 cho chữ hiển thị, Lexend 400–600 cho nội dung. Cả hai là phông biến thiên → một tệp mỗi bộ con.
+   ========================================================= */
+@font-face{font-family:"Josefin Sans";font-style:normal;font-weight:600 700;font-display:swap;src:url(../fonts/josefin-sans-vietnamese.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Josefin Sans";font-style:normal;font-weight:600 700;font-display:swap;src:url(../fonts/josefin-sans-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Josefin Sans";font-style:normal;font-weight:600 700;font-display:swap;src:url(../fonts/josefin-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Lexend";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/lexend-vietnamese.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Lexend";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/lexend-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Lexend";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/lexend-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* ----- cơ chế khung Legacy: clip-path vát góc --c; viền 1px = lớp nền gradient (border-box) + lớp nền đặc (padding-box) + 4 vạch chéo ở góc ----- */
+html[data-style=hextech] :is(.side,.toolbar,.gridwrap,.deckL,.deckR,.scroll,.modal,.sbox,.dinfo,.sec,.group,.pc,.msg,.kwcard,.tile,.imgs figure,.cards figure,.hx-ring,.hxg){
+  --oct:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
+  /* vành viền dày --t: đa giác ngoài + đường rạch + đa giác trong ngược chiều (nonzero) */
+  --ring:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c),var(--c) 0,
+    calc(var(--c) + var(--t,1px)*.4142) var(--t,1px),var(--t,1px) calc(var(--c) + var(--t,1px)*.4142),var(--t,1px) calc(100% - var(--c) - var(--t,1px)*.4142),calc(var(--c) + var(--t,1px)*.4142) calc(100% - var(--t,1px)),
+    calc(100% - var(--c) - var(--t,1px)*.4142) calc(100% - var(--t,1px)),calc(100% - var(--t,1px)) calc(100% - var(--c) - var(--t,1px)*.4142),calc(100% - var(--t,1px)) calc(var(--c) + var(--t,1px)*.4142),calc(100% - var(--c) - var(--t,1px)*.4142) var(--t,1px),calc(var(--c) + var(--t,1px)*.4142) var(--t,1px));
+}
+html[data-style=hextech] :is(.side,.toolbar,.gridwrap,.deckL,.deckR,.scroll,.modal,.sbox,.dinfo,.sec,.group,.pc,.msg,.kwcard){
+  --c:9px; --fill:var(--surface);
+  border:1px solid transparent; border-radius:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+  clip-path:var(--oct);
+  background:
+    linear-gradient(135deg,var(--ec1) calc(var(--c)*.7072 + 1px),transparent 0) top left/calc(var(--c)*2) calc(var(--c)*2) no-repeat border-box,
+    linear-gradient(225deg,var(--ec1) calc(var(--c)*.7072 + 1px),transparent 0) top right/calc(var(--c)*2) calc(var(--c)*2) no-repeat border-box,
+    linear-gradient(315deg,var(--ec2) calc(var(--c)*.7072 + 1px),transparent 0) bottom right/calc(var(--c)*2) calc(var(--c)*2) no-repeat border-box,
+    linear-gradient(45deg,var(--ec2) calc(var(--c)*.7072 + 1px),transparent 0) bottom left/calc(var(--c)*2) calc(var(--c)*2) no-repeat border-box,
+    linear-gradient(var(--fill),var(--fill)) padding-box,
+    var(--edge) border-box;
+}
+/* khung mảnh quanh ảnh thẻ (lưới + chi tiết): ảnh cắt vát, vành 1px phủ lên; không vệt quét để nhẹ máy */
+html[data-style=hextech] :is(.tile,.imgs figure,.cards figure){--c:7px;--t:1px;position:relative}
+html[data-style=hextech] :is(.tile .im,.imgs img,.cards img){clip-path:var(--oct);border-radius:0;box-shadow:none;outline:0}
+html[data-style=hextech] :is(.tile,.imgs figure,.cards figure)::after{content:"";position:absolute;left:0;top:0;width:100%;aspect-ratio:63/88;background:var(--gold-lo);clip-path:var(--ring);pointer-events:none}
+html[data-style=hextech] :is(.imgs figure,.cards figure){--c:9px}
+html[data-style=hextech] .imgs figure::after,html[data-style=hextech] .cards figure::after{aspect-ratio:744/1039}
+html[data-style=hextech] :is(.imgs figure.land,.cards figure.land)::after{aspect-ratio:1040/744}
+/* ----- màn chi tiết: bloom thở (dưới nội dung) + khung/hoa văn/đá (trên nội dung) ----- */
+.hxg,.hxd{display:none}
+html[data-style=hextech] :is(.detail,.bookwrap)>:is(.hxg,.hxd){display:block}
+html[data-style=hextech] :is(.detail,.bookwrap).cl>.hxg{display:none}
+html[data-style=hextech] .hxg{
+  position:absolute;pointer-events:none;z-index:0;--c:17px;clip-path:var(--oct);
+  background:radial-gradient(130% 78% at 50% -4%,var(--g0) 0%,var(--g1) 20%,var(--g2) 46%,rgba(10,17,29,0) 82%);
+  transform-origin:50% 0;animation:hxbreathe 5.5s ease-in-out infinite}
+html[data-style=hextech] .hxg::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:180px 180px;mix-blend-mode:soft-light;opacity:.55;
+  -webkit-mask-image:radial-gradient(130% 78% at 50% -4%,#000 0%,#000 35%,transparent 72%);mask-image:radial-gradient(130% 78% at 50% -4%,#000 0%,#000 35%,transparent 72%)}
+@keyframes hxbreathe{0%,100%{opacity:.82;transform:scaleY(.95)}50%{opacity:1;transform:scaleY(1.05)}}
+html[data-style=hextech] .hxd{position:absolute;pointer-events:none;z-index:6}
+html[data-style=hextech] .hxd::after{content:"";position:absolute;inset:7px;border:1px solid rgba(199,163,98,.2)}
+html[data-style=hextech] .hx-ring{
+  position:absolute;inset:0;--c:18px;--t:1px;clip-path:var(--ring);
+  background:linear-gradient(100deg,transparent 44%,rgba(255,246,220,.95) 50%,transparent 56%) no-repeat,linear-gradient(180deg,var(--gold-lo) 0%,var(--gold) 70%,var(--gold-hi) 100%);
+  background-size:260% 100%,100% 100%;background-position:160% 0,0 0;animation:hxsweep 20s ease-in-out infinite}
+@keyframes hxsweep{0%,55%{background-position:160% 0,0 0}100%{background-position:-60% 0,0 0}}
+html[data-style=hextech] .hxd .orn{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120px;height:16px;z-index:2;overflow:visible}
+html[data-style=hextech] .orn path{fill:none;stroke:var(--gold);stroke-width:1}
+html[data-style=hextech] .orn path.o2{stroke:var(--gold-hi)}
+html[data-style=hextech] .orn rect{fill:var(--gold-hi)}
+html[data-style=hextech] .hxd .gem{position:absolute;left:50%;bottom:-1px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);
+  background:var(--c1);border:1px solid var(--gold-hi);box-shadow:0 0 10px var(--c1)}
+/* màu bloom/đá/tên theo rune (runeBg() đặt --ra/--rb; thẻ không rune = class cl: không bloom, đá vàng, tên gold-hi) */
+html[data-style=hextech] :is(.detail,.bookwrap){--c1:var(--ra,var(--gold));--g0:var(--rp,var(--gold-hi));--g1:var(--ra,var(--gold));--g2:var(--rb,var(--gold-lo))}
+@supports (color:color-mix(in srgb,red,blue)){
+  html[data-style=hextech] :is(.detail,.bookwrap){--g0:color-mix(in srgb,var(--ra,#c7a362),#fff 45%);--g2:color-mix(in srgb,var(--rb,#5e4a29),transparent 15%)}
+}
+html[data-style=hextech] :is(.detail,.bookwrap).cl{--c1:var(--gold)}
+html[data-style=hextech] :is(.body h2,.page h2){font-family:var(--font-display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;color:var(--ra,var(--gold-hi));text-shadow:0 0 14px var(--ra,transparent),0 0 3px var(--ra,transparent)}
+@supports (color:color-mix(in srgb,red,blue)){
+  html[data-style=hextech] :is(.body h2,.page h2){text-shadow:0 0 16px color-mix(in srgb,var(--ra,transparent) 60%,transparent),0 0 3px color-mix(in srgb,var(--ra,transparent) 45%,transparent)}
+}
+/* chữ hiển thị: nhãn mục, tiêu đề màn */
+html[data-style=hextech] :is(.sec h3,.box h3,.cap,.dhead,.fpanel h4,.dsec h3){font-family:var(--font-display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi);font-size:12px}
+html[data-style=hextech] .kw{color:var(--accent-text)}
+html[data-style=hextech] :is(.imgs figcaption,.cards figcaption,.detail .hint){color:var(--text);background:rgba(5,8,15,.82);border:1px solid rgba(199,163,98,.28);padding:2px 10px;width:fit-content;max-width:100%}
+html[data-style=hextech] .detail .hint{margin:0 auto}
+html[data-style=hextech] .tag{background:var(--surface-2);border:1px solid rgba(199,163,98,.35);color:var(--text)}
+html[data-style=hextech] .tag.bant{background:var(--danger-bg);border-color:var(--danger-bg);color:var(--on-danger)}
+html[data-style=hextech] .btag.ok{background:var(--ok-bg);border:1px solid var(--ok);color:var(--ok)}
+html[data-style=hextech] .btag.miss{background:var(--warn-bg);border:1px solid var(--warn);color:var(--warn-text)}
+html[data-style=hextech] .msg.warn{--fill:#18150c;--edge:linear-gradient(180deg,var(--warn),#7a5a1f);--ec1:var(--warn);--ec2:#7a5a1f;color:var(--warn-text)}
+html[data-style=hextech] .sym{background:var(--surface-3)}
+html[data-style=hextech] .sym.ex{background:var(--text);color:var(--ink)}
+@media (prefers-reduced-motion: reduce){
+  html[data-style=hextech] :is(.hx-ring,.hxg){animation:none!important}
+}
+/* ----- máy tính (panel bento → khung Legacy) ----- */
+.bookwrap{display:contents}
+html[data-style=hextech] .app{background:var(--ink)}
+html[data-style=hextech] .side{--c:16px;position:relative}
+html[data-style=hextech] .toolbar{--c:12px}
+html[data-style=hextech] :is(.gridwrap,.deckL,.deckR,.scroll,.modal){--c:14px}
+html[data-style=hextech] .sbox{--c:9px;--fill:var(--ink)}
+html[data-style=hextech] .sbox input{background:transparent;border:0;border-radius:0}
+html[data-style=hextech] .sbox svg{color:var(--gold)}
+html[data-style=hextech] .modal{--fill:var(--surface)}
+html[data-style=hextech] :is(.deckR .pc,.deckR .group,.scroll .group,.scroll .msg,.scroll .kwcard,.scroll .pc,.modal .group){--fill:var(--surface-2)}
+html[data-style=hextech] .scroll .msg.warn{--fill:#18150c}
+html[data-style=hextech] .bookwrap{display:block;position:relative;min-width:0;min-height:0}
+html[data-style=hextech] .book{position:absolute;inset:16px 0;z-index:1;background:transparent;border:0;border-radius:0;padding:18px 22px 20px}
+html[data-style=hextech] .bookwrap>.hxg{position:absolute;inset:1px}
+html[data-style=hextech] .bookwrap>.hxd{position:absolute;inset:0}
+html[data-style=hextech] .dinfo{padding:14px;margin-top:16px}
+html[data-style=hextech] .dinfo h2{margin-top:0}
+html[data-style=hextech] .dinfo .meta{margin-bottom:0}
+html[data-style=hextech] .book .sec{--fill:var(--surface)}
+/* sidebar: vệt sáng quét (chỉ khung lớn đứng yên; panel cuộn không quét để nhẹ máy) */
+html[data-style=hextech] .side::after{content:"";position:absolute;inset:0;pointer-events:none;--t:1px;clip-path:var(--ring);
+  background:linear-gradient(100deg,transparent 44%,rgba(255,246,220,.95) 50%,transparent 56%) no-repeat;background-size:260% 100%;background-position:160% 0;animation:hxsweep1 20s ease-in-out infinite}
+@keyframes hxsweep1{0%,55%{background-position:160% 0}100%{background-position:-60% 0}}
+@media (prefers-reduced-motion: reduce){html[data-style=hextech] .side::after{animation:none!important}}
+/* ô thẻ đang chọn / thẻ đang chọn trong nhóm biến thể */
+html[data-style=hextech] .tile:hover::after{background:var(--gold)}
+html[data-style=hextech] .tile.sel{--t:2px}
+html[data-style=hextech] .tile.sel::after,html[data-style=hextech] .cards.multi figure.on::after{background:linear-gradient(180deg,var(--gold-hi),var(--gold))}
+html[data-style=hextech] .cards.multi figure.on{--t:2px}
+html[data-style=hextech] .tile.sel .im,html[data-style=hextech] .cards.multi figure.on img{outline:0}
+/* nút */
+html[data-style=hextech] button{font-family:var(--font-display);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-hi);background:var(--btn-grad);border:1px solid var(--gold-lo);border-radius:2px}
+html[data-style=hextech] button:hover{border-color:var(--gold);filter:none}
+html[data-style=hextech] button:active{filter:brightness(.9)}
+html[data-style=hextech] button.pri{background:var(--gold-grad);border-color:var(--gold-hi);color:var(--ink)}
+html[data-style=hextech] button.dng{color:var(--danger)}
+html[data-style=hextech] button.ghost{background:transparent;border-color:transparent;color:var(--gold-hi)}
+html[data-style=hextech] .step button{font-size:17px;font-family:var(--font-body);letter-spacing:0}
+html[data-style=hextech] :is(.saved button,.modal .group button){border:0;border-radius:0;font-family:var(--font-body);font-weight:500;letter-spacing:0;text-transform:none;font-size:14px;color:var(--text)}
+html[data-style=hextech] .saved .open{background:transparent!important}
+html[data-style=hextech] .saved .open small{color:var(--text-2)}
+html[data-style=hextech] .saved .del{color:var(--danger)}
+html[data-style=hextech] .modal .group button small{color:var(--text-2)}
+html[data-style=hextech] .more{font-size:12px}
+html[data-style=hextech] #aBulk{background:var(--btn-grad);border-color:var(--ok);color:var(--ok)}
+html[data-style=hextech] .acts button{min-height:38px}
+/* sidebar + nhóm chọn */
+html[data-style=hextech] .brand b{font-family:var(--font-display);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-hi);font-size:14px}
+html[data-style=hextech] .nav{font-family:var(--font-display);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-hi);border:0;border-radius:2px}
+html[data-style=hextech] .nav svg{color:var(--gold)}
+html[data-style=hextech] .nav:hover{background:var(--surface-3)!important;border:0}
+html[data-style=hextech] .nav.on{background:var(--gold-grad)!important;color:var(--ink)}
+html[data-style=hextech] .nav.on svg{color:var(--ink)}
+html[data-style=hextech] .sep{background:var(--line)}
+html[data-style=hextech] .seg{background:var(--ink);border:1px solid var(--gold-lo);border-radius:2px}
+html[data-style=hextech] .seg button{border:0;color:var(--gold-hi);font-size:11.5px;letter-spacing:.08em}
+html[data-style=hextech] .seg button.on{background:var(--gold-grad)!important;color:var(--ink);box-shadow:none;font-weight:700}
+html[data-style=hextech] .toolbar h1{font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-hi)}
+html[data-style=hextech] .modal h3{font-family:var(--font-display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi);font-size:15px}
+html[data-style=hextech] .chip{background:var(--btn-grad);border:1px solid var(--gold-lo);border-radius:2px;color:var(--gold-hi);font-family:var(--font-display);font-weight:700;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+html[data-style=hextech] .chip:hover{filter:none;border-color:var(--gold)}
+html[data-style=hextech] .chip.on{background:var(--gold-grad);border-color:var(--gold-hi);color:var(--ink)}
+html[data-style=hextech] .chip .dot{box-shadow:0 0 0 1px rgba(5,8,15,.6)}
+html[data-style=hextech] :is(input[type=text],input[type=search],select,textarea){background:var(--ink);border:1px solid var(--gold-lo);border-radius:2px;color:var(--text)}
+html[data-style=hextech] .sbox input{background:transparent;border:0}
+html[data-style=hextech] .pbar,html[data-style=hextech] .minibar{background:var(--surface-3)}
+html[data-style=hextech] .saved .open.cur{background:var(--accent-soft)!important}
+html[data-style=hextech] #toast{border:1px solid var(--gold-lo);color:var(--text);border-radius:2px}
+html[data-style=hextech] .drow .th,html[data-style=hextech] .brow .th{border-radius:2px}
+html[data-style=hextech] #styleSeg button{letter-spacing:.02em;font-size:10.5px;padding:0 2px}
+@media (max-width:1100px){
+  html[data-style=hextech] .side .seg button{letter-spacing:0;font-size:9.5px}
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- ---- menu trái ---- -->
-  <nav class="side">
-    <button class="nav on" data-v="vLib"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="7" height="10"/><rect x="14" y="4" width="7" height="10"/><path d="M3 18h18M3 21h18"/></svg>Thư viện</button>
-    <button class="nav" data-v="vDeck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="12" height="16"/><path d="M3 7v14h13"/></svg>Build deck</button>
-    <button class="nav" data-v="vKw"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Keyword</button>
+  <!-- ---- sidebar ---- -->
+  <nav class="side glass" aria-label="Điều hướng">
+    <div class="brand"><b>Riftbound VN</b><small>Sổ tay thẻ bài</small></div>
+    <button class="nav on" data-v="vLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="7.5" height="10.5" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="10.5" rx="1.5"/><path d="M3 18.5h18" stroke-linecap="round"/></svg><span>Thư viện</span></button>
+    <button class="nav" data-v="vDeck"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v12.5A1.5 1.5 0 0 0 5.5 21H16" stroke-linecap="round"/></svg><span>Deck</span></button>
+    <button class="nav" data-v="vBulk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 8l9-4.5L21 8l-9 4.5z"/><path d="M3 12.5l9 4.5 9-4.5M3 17l9 4.5 9-4.5"/></svg><span>Bulk</span></button>
+    <button class="nav" data-v="vKw"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Keyword</span></button>
+    <div class="sep"></div>
+    <button class="nav" data-v="vPrint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><rect x="7" y="14" width="10" height="6.5" rx="1"/></svg><span>In proxy A4</span></button>
+    <div style="flex:1"></div>
+    <div class="cap" id="styleCap" style="margin:0 10px 4px">Phong cách</div>
+    <div class="seg" id="styleSeg" role="radiogroup" aria-labelledby="styleCap" style="margin:0 6px 10px"><button data-st="glass" role="radio">Kính</button><button hidden data-st="hextech" role="radio" aria-label="Hextech">Hex<span class="lg">tech</span></button><button data-st="linear" role="radio">Linear</button></div>
+    <div class="seg" id="themeSeg" style="margin:0 6px"><button data-th="auto">Auto</button><button data-th="light">Sáng</button><button data-th="dark">Tối</button></div>
   </nav>
-  <!-- ---- thanh trên ---- -->
-  <header class="top">
-    <input type="text" id="q" placeholder="Tìm tên thẻ, mã thẻ, keyword hoặc chữ trong bản dịch">
-    <div id="setChips"></div>
-  </header>
-  <!-- ---- nội dung ---- -->
   <main class="main">
+    <!-- ---- thư viện ---- -->
     <section class="view on" id="vLib">
-      <div class="libLeft">
-        <div class="filters" id="filters"></div>
-        <div class="grid" id="grid"></div>
+      <header class="toolbar glass">
+        <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="q" placeholder="Tìm tên thẻ, mã thẻ, keyword hoặc chữ trong bản dịch" autocomplete="off"></div>
+        <div id="setChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      </header>
+      <header class="toolbar glass" style="min-height:46px;padding:8px 16px"><div id="filters" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%"></div></header>
+      <div class="body">
+        <div class="gridwrap" id="grid"></div>
+        <div class="bookwrap cl" id="bookwrap"><div class="hxg" aria-hidden="true"></div><aside class="book cl" id="spread"></aside><div class="hxd" aria-hidden="true"><i class="hx-ring"></i><svg class="orn" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 1H44L60 13L76 1H120"/><path class="o2" d="M50 1L60 8.5L70 1"/><rect x="57" y="10" width="6" height="6" transform="rotate(45 60 13)"/></svg><i class="gem"></i></div></div>
       </div>
-      <div class="book"><div class="spread" id="spread"></div></div>
     </section>
+    <!-- ---- build deck ---- -->
     <section class="view" id="vDeck">
-      <!-- cột trái: danh sách deck đã lưu  ↔  form tạo/sửa -->
-      <div class="deckL">
-        <div id="dkListBox" style="display:contents">
-          <div class="dkHead"><b>Deck đã lưu</b><button class="orange" id="btnNew">+ Deck mới</button></div>
-          <div class="note">Bấm vào deck để xem thẻ, chọn art và in. Deck lưu trong trình duyệt này. Bản điện thoại: <a href="../" target="_blank">mở tại đây</a>.</div>
-          <div class="dkList" id="dkList"></div>
-        </div>
-        <div id="dkEditBox" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0">
-          <div class="dkHead"><b id="dkEditTitle">Deck mới</b></div>
-          <input type="text" id="deckName" placeholder="Tên deck (vd. Rengar Fury)" autocomplete="off">
-          <textarea id="deckText" spellcheck="false" placeholder="Legend:&#10;1 Rengar, Pridestalker&#10;&#10;Champion:&#10;1 Rengar, Trophy Hunter&#10;&#10;MainDeck:&#10;3 Grim Apothecary&#10;..."></textarea>
-          <div class="opts"><button id="btnCancel">Hủy</button><button class="orange" id="btnSave">Lưu deck</button><span class="note" id="saveMsg"></span></div>
-        </div>
-      </div>
-      <!-- cột phải: thẻ của deck đang mở + in -->
-      <div class="deckR">
-        <div id="dkEmpty" class="note dkEmpty">Chưa mở deck nào. Chọn một deck bên trái, hoặc bấm "+ Deck mới".</div>
-        <div id="dkView" style="display:none">
-          <div class="opts"><b id="deckSum"></b><button id="btnEdit">Sửa</button><button id="btnClose">Đóng</button><button class="orange" id="btnPrint2">Xuất A4 / In</button></div>
-          <div class="opts" style="margin-top:8px">
-            <label><input type="checkbox" id="optSide"> In sideboard</label>
-            <label><input type="checkbox" id="optHair" checked> Viền cắt mảnh</label>
-            <span class="note">Khi in: khổ A4, tỷ lệ 100% (Actual size), lề None, không chọn "Fit to page".</span>
+      <header class="toolbar glass"><h1>Deck</h1><span class="note">Deck lưu trong trình duyệt này. Bản điện thoại: <a href="../" target="_blank" style="color:var(--accent)">mở tại đây</a>.</span></header>
+      <div class="body">
+        <div class="deckL">
+          <div id="dkListBox" style="display:contents">
+            <div class="dkHead"><b>Deck đã lưu</b><button class="pri" id="btnNew">+ Deck mới</button></div>
+            <div class="dkList" id="dkList"></div>
           </div>
-          <div id="deckList"></div>
-          <div class="dsec"><h3>Xem trước trang in</h3></div>
-          <div class="preview" id="preview"></div>
+          <div id="dkEditBox" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0">
+            <div class="dkHead"><b id="dkEditTitle">Deck mới</b></div>
+            <input type="text" id="deckName" placeholder="Tên deck (vd. Rengar Fury)" autocomplete="off">
+            <textarea id="deckText" spellcheck="false" placeholder="Legend:&#10;1 Rengar, Pridestalker&#10;&#10;Champion:&#10;1 Rengar, Trophy Hunter&#10;&#10;MainDeck:&#10;3 Grim Apothecary&#10;..."></textarea>
+            <div class="opts"><button id="btnCancel">Hủy</button><button class="pri" id="btnSave">Lưu deck</button><span class="note" id="saveMsg"></span></div>
+          </div>
+        </div>
+        <div class="deckR">
+          <div id="dkEmpty" class="note dkEmpty">Chưa mở deck nào. Chọn một deck bên trái, hoặc bấm "+ Deck mới".</div>
+          <div id="dkView" style="display:none">
+            <div class="opts"><b id="deckSum" style="flex:1;font-size:15px"></b><button id="btnEdit">Sửa</button><button id="btnClose">Đóng</button><button id="btnTxt">Xuất .txt</button><button class="pri" id="btnPrint2">In A4</button></div>
+            <div id="deckProg"></div>
+            <div id="deckList"></div>
+          </div>
+          <div id="dkLiveBox" style="display:none"><div class="cap">Xem trước (tag bulk cập nhật theo chữ đang gõ)</div><div id="dkLive"></div></div>
         </div>
       </div>
     </section>
+    <!-- ---- in proxy A4 ---- -->
+    <section class="view" id="vPrint">
+      <header class="toolbar glass"><h1>In proxy A4</h1><select id="prDeck" style="min-width:220px"></select>
+        <label class="opts" style="gap:6px"><input type="checkbox" id="optSide"> In sideboard</label>
+        <label class="opts" style="gap:6px"><input type="checkbox" id="optHair" checked> Viền cắt mảnh</label>
+        <button class="pri" id="btnPrint">In / Xuất PDF</button></header>
+      <div class="scroll">
+        <div class="note" id="prInfo"></div>
+        <div class="note">Khi in: khổ A4, tỷ lệ 100% (Actual size), lề None, không chọn "Fit to page".</div>
+        <div class="preview" id="preview"></div>
+      </div>
+    </section>
+    <!-- ---- bulk ---- -->
+    <section class="view" id="vBulk">
+      <header class="toolbar glass"><h1>Bulk</h1>
+        <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="qb" placeholder="Tìm trong bulk…" autocomplete="off"></div>
+        <button id="bkExp">Xuất .txt</button><button id="bkShare" hidden>Chia sẻ</button><button id="bkImp">Nhập .txt</button>
+        <input type="file" id="bkFile" accept=".txt,text/plain" hidden></header>
+      <div class="scroll"><div class="wrap">
+        <div class="note" id="bkSum"></div>
+        <div class="pc bkval" id="bkVal" hidden></div>
+        <div class="msg" id="bkMsg" hidden></div>
+        <div class="group" id="bkList"></div>
+      </div></div>
+    </section>
+    <!-- ---- keyword ---- -->
     <section class="view" id="vKw">
-      <div class="kwlist" id="kwList"></div>
+      <header class="toolbar glass"><h1>Keyword</h1><div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="qk" placeholder="Tìm keyword…" autocomplete="off"></div></header>
+      <div class="scroll"><div class="kwlist" id="kwList"></div></div>
     </section>
   </main>
-  <!-- ---- thanh dưới: khay deck ---- -->
-  <footer class="bar">
-    <div class="mini" id="barMini"></div>
-    <div class="grow"><b id="barName">Chưa có deck</b><div id="barInfo" style="font-size:11px">Vào Build deck để dán danh sách</div></div>
-    <label class="chip" style="background:var(--paper)"><input type="checkbox" id="barSide" style="margin:0 4px 0 0;vertical-align:-1px">In sideboard</label>
-    <button class="dark" id="btnPrint">Xuất A4</button>
-  </footer>
 </div>
 <div id="printArea"></div>
+<div class="mbg" id="mbg" hidden><div class="modal" id="modal"></div></div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-label="Ảnh phóng to"><img id="zImg" alt=""><button type="button" id="zoomX" class="ghost" aria-label="Đóng" style="position:absolute;top:14px;right:14px;color:#FFFFFF">✕</button></div>
+<div id="toast" hidden></div>
 
-<!-- dữ liệu -->
-<script src="data/cards.js"></script>
-<script src="../data/glossary.js"></script>
-<script src="../data/vi_05_radiance.js"></script>
-<script src="../data/vi_04_vendetta.js"></script>
-<script src="../data/vi_03_unleashed.js"></script>
-<script src="../data/vi_02_spiritforged.js"></script>
-<script src="../data/vi_01_origins.js"></script>
-<!-- bản dịch dùng chung theo tên thẻ: thẻ in lại ở set khác tự có bản dịch -->
-
+<!-- dữ liệu: danh sách file dịch đọc từ ../data/index.json; lỗi/offline chưa có bản lưu → danh sách dự phòng dưới đây -->
 <script>
+(function(){
+  var FB = { vi: ["data/vi_05_radiance.js", "data/vi_04_vendetta.js", "data/vi_03_unleashed.js", "data/vi_02_spiritforged.js", "data/vi_01_origins.js"],
+             extra: "data/extra_cards.js", prices: "data/prices.json" };
+  var OKP = /^data\/[A-Za-z0-9_.\-]+\.(js|json)$/, UP = "../";               // file dữ liệu dùng chung nằm ở thư mục cha
+  function tmo(ms){ return new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, ms); }); }
+  function getJSON(u, ms){
+    return Promise.race([fetch(u, { cache: "no-cache" }).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }), tmo(ms)]);
+  }
+  function loadJS(src){
+    return new Promise(function(ok, no){
+      var s = document.createElement("script"); s.src = src; s.async = false;
+      s.onload = function(){ ok(src); }; s.onerror = function(){ no(new Error(src)); };
+      document.head.appendChild(s);
+    });
+  }
+  var soft = function(p, what){ return p.catch(function(e){ console.warn("Không nạp được " + what + ": " + e.message); }); };
+  window.RB_PRICES = null;
+  var need = [loadJS("data/cards.js"), loadJS(UP + "data/glossary.js")];
+  var idx = getJSON(UP + "data/index.json", 5000).then(function(j){
+    if (!j || !Array.isArray(j.vi) || !j.vi.length || !j.vi.every(function(f){ return OKP.test(f); })) throw new Error("index.json sai định dạng");
+    return { vi: j.vi, extra: OKP.test(j.extra || "") ? j.extra : FB.extra, prices: OKP.test(j.prices || "") ? j.prices : FB.prices };
+  }).catch(function(e){ console.warn("data/index.json: " + e.message + " → dùng danh sách dự phòng"); return FB; });
+  var rest = idx.then(function(ix){
+    var vi = Promise.all(ix.vi.map(function(f){ return soft(loadJS(UP + f), f); }));
+    var ex = soft(loadJS(UP + ix.extra), ix.extra);
+    var pr = soft(getJSON(UP + ix.prices, 6000).then(function(j){ if (j && j.p && typeof j.p === "object") window.RB_PRICES = j; }), ix.prices);
+    return Promise.all([vi, ex, pr]);
+  });
+  Promise.all(need.concat([rest])).then(function(){
+    var s = document.createElement("script"); s.textContent = document.getElementById("rbMain").textContent; document.body.appendChild(s);
+  }).catch(function(e){
+    var d = document.createElement("div"); d.style.cssText = "padding:48px 24px;text-align:center;font:16px/1.6 system-ui,sans-serif;color:#888";
+    d.innerHTML = "Không tải được dữ liệu thẻ.<br>Kiểm tra mạng rồi <a href=\"\" onclick=\"location.reload();return false\">tải lại</a>."; document.body.appendChild(d); console.error(e);
+  });
+})();
+</script>
+
+<script type="text/plain" id="rbMain">
 /* =========================================================
    3. DATA — dựng object thẻ + chỉ mục tên
    ========================================================= */
@@ -218,6 +725,21 @@ const CARDS = window.RB_CARDS.map(a => Object.fromEntries(F.map((k, i) => [k, a[
 const VI = window.RB_VI || {}, GLO = window.RB_GLOSSARY, MAC = window.RB_MACROS;
 const SETS = [["OGN","Origins"],["SFD","Spiritforged"],["UNL","Unleashed"],["VEN","Vendetta"],["RAD","Radiance"]];
 const SET_RANK = {OGN:1,OGS:1,SFD:2,UNL:3,VEN:4,RAD:5};
+const rankOf = s => SET_RANK[s] || 99;                      // set lạ xếp sau các set đã biết
+/* thẻ thêm tự động từ data/extra_cards.js (set chưa dịch): chữ tiếng Anh "en", ảnh TCGplayer "u" (URL đầy đủ) dùng cho cả ảnh nhỏ lẫn ảnh in */
+(function mergeExtra(){
+  const EF = window.RB_EXTRA_FIELDS, EX = window.RB_EXTRA_CARDS;
+  if (!Array.isArray(EF) || !Array.isArray(EX)) return;
+  const known = new Set(CARDS.map(c => c.set === "OGS" ? "OGN" : c.set)), codes = new Set(CARDS.map(c => c.code)), seen = [];
+  EX.forEach(a => {
+    const c = Object.fromEntries(EF.map((k, i) => [k, a[i]]));
+    if (!c.code || codes.has(c.code) || known.has(c.set)) return;
+    c.img = c.hi = c.u; c.untr = 1; c.en = c.en || "";
+    CARDS.push(c); codes.add(c.code);
+    if (!seen.includes(c.set)) seen.push(c.set);
+  });
+  seen.forEach((k, i) => { SET_RANK[k] = 100 + i; SETS.push([k, CARDS.find(c => c.set === k).setName || k]); });
+})();
 const DOM = {F:"Fury",C:"Calm",M:"Mind",B:"Body",X:"Chaos",O:"Order",N:"Colorless"};
 const TYPES = ["Unit","Spell","Gear","Legend","Battlefield","Rune","Token"];
 const norm = s => (s||"").toLowerCase().replace(/[’`]/g,"'").replace(/\s+/g," ").trim();
@@ -237,12 +759,19 @@ CARDS.forEach(c => {
   const m = c.name.match(/^(.+), ([^,]+)$/);       // "Icathian Rain, Kai'Sa" → "Icathian Rain"
   if (m && c.type !== "Unit" && CHAMPS.has(norm(m[2]))) addIdx(m[1], c);
 });
-const pickDefault = list => [...list].sort((a, b) => (b.base - a.base) || (SET_RANK[a.set] - SET_RANK[b.set]) || a.code.localeCompare(b.code))[0];
+const byPref = (a, b) => (b.base - a.base) || (rankOf(a.set) - rankOf(b.set)) || a.code.localeCompare(b.code);
+const pickDefault = list => [...list].sort(byPref)[0];
+const fullName = c => (c.type === "Legend" && c.champ ? c.champ + ", " : "") + c.name;
+const REP = new Map();                              // thẻ đại diện cho mỗi tên (biến thể gộp theo tên)
+[...CARDS].sort(byPref).forEach(c => { const k = norm(c.name); if (!REP.has(k)) REP.set(k, c); });
+const $ = id => document.getElementById(id);
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+                set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
 
 /* =========================================================
    4. RENDER CHỮ — macro, ký hiệu, keyword
    ========================================================= */
-const esc = s => s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 function expand(t){ let s = t; for (let i = 0; i < 3; i++) for (const k in MAC) s = s.split(k).join(MAC[k]); return s; }
 function renderText(raw, dom){
   return esc(expand(raw)).replace(/\[([^\]]+)\]/g, (m, t) => {
@@ -263,19 +792,126 @@ function keywordsOf(raw){
   });
   return out;
 }
+/* chữ tiếng Anh của thẻ chưa dịch: [KEYWORD] khớp glossary được tô như keyword, còn lại giữ nguyên */
+const GLO_LC = new Map(Object.keys(GLO).map(k => [k.toLowerCase(), k]));
+const glKey = t => GLO_LC.get(t.toLowerCase()) || GLO_LC.get(t.split(/\s+/)[0].toLowerCase());
+const renderEn = raw => esc(raw || "").replace(/\[([^\]]+)\]/g, (m, t) => glKey(t) ? `<span class="kw">${t}</span>` : m).replace(/\n/g, "<br>");
+const keywordsEn = raw => { const out = []; (String(raw || "").match(/\[([^\]]+)\]/g) || []).forEach(m => { const k = glKey(m.slice(1, -1)); if (k && !out.includes(k)) out.push(k); }); return out; };
 
 /* =========================================================
-   5. THƯ VIỆN — bộ lọc, lưới, trang chi tiết
+   4b. GIÁ — data/prices.json {d, r, p:{mã:[thường, foil]}} (USD, Market TCGplayer); r = VND/USD
+   ========================================================= */
+const PR = window.RB_PRICES && window.RB_PRICES.p ? window.RB_PRICES : null;      // null: chưa nạp được → ẩn mọi chỗ hiện giá
+const PRATE = PR && +PR.r > 0 ? +PR.r : 0;
+const thou = (n, sep) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+const fmtUSD = x => x >= 100 ? "$" + thou(Math.round(x), ",") : "$" + x.toFixed(2);
+const fmtVND = usd => { if (!PRATE) return ""; if (usd <= 0) return "≈ 0 ₫"; const v = Math.round(usd * PRATE / 1000) * 1000; return v > 0 ? "≈ " + thou(v, ".") + " ₫" : "< 1.000 ₫"; };
+const fmtDate = d => /^\d{4}-\d{2}-\d{2}/.test(d || "") ? d.slice(0, 10).split("-").reverse().join("/") : "";
+const priceOf = code => (PR && PR.p[code]) || null;                // [thường|null, foil|null]
+/* giá một tên thẻ (bulk/deck gộp theo tên): bản thường của bản in gốc; không có thì rẻ nhất trong các bản in cùng tên;
+   vẫn không có (vd Legend chỉ bán bản Foil) thì xét giá Foil theo cùng thứ tự; không có nữa → null */
+const NAMEP = new Map();
+function namePrice(key){
+  if (NAMEP.has(key)) return NAMEP.get(key);
+  let v = null;
+  if (PR) {
+    const rep = REP.get(key), p0 = rep && PR.p[rep.code];
+    for (const i of [0, 1]) {                                         // 0 = bản thường, 1 = Foil (dự phòng)
+      if (p0 && p0[i] != null) { v = p0[i]; break; }
+      (BY_NAME.get(key) || []).forEach(x => { const p = norm(x.name) === key && PR.p[x.code]; if (p && p[i] != null && (v === null || p[i] < v)) v = p[i]; });
+      if (v !== null) break;
+    }
+  }
+  NAMEP.set(key, v); return v;
+}
+const money = usd => `<b>${fmtUSD(usd)}</b>${PRATE ? ` <span class="pvnd">${fmtVND(usd)}</span>` : ""}`;
+/* tổng giá: items = [[khóa tên, cần, có, giá-art-đã-chọn?]] → giá trị, phần thiếu, số tên chưa có giá */
+function sumPrices(items){
+  let value = 0, miss = 0, none = 0;
+  items.forEach(([k, need, have, art]) => { const u = art != null ? art : namePrice(k); if (u === null) { none++; return; } value += u * need; miss += u * Math.max(0, need - have); });
+  return { value: Math.round(value * 100) / 100, miss: Math.round(miss * 100) / 100, none };
+}
+const tcgLink = c => "https://www.tcgplayer.com/search/riftbound-league-of-legends-trading-card-game/product?q=" + encodeURIComponent(fullName(c));
+function priceBox(c){                                                // khối "Giá TCGplayer" ở panel chi tiết
+  if (!PR) return "";
+  const p = priceOf(c.code) || [null, null], row = (t, v) => `<div class="prow"><span>${t}</span>${v == null ? `<b>—</b><span></span>` : `<b>${fmtUSD(v)}</b><span class="pvnd">${fmtVND(v)}</span>`}</div>`;
+  return `<div class="sec price"><h3>Giá TCGplayer · ${c.code.toUpperCase()}</h3>${row("Thường", p[0])}${row("Foil", p[1])}
+    <div class="note pn">Market${fmtDate(PR.d) ? ` · cập nhật ${fmtDate(PR.d)}` : ""} · giá tham khảo thị trường Mỹ</div>
+    <a class="plink" href="${esc(tcgLink(c))}" target="_blank" rel="noopener">Xem trên TCGplayer ↗</a></div>`;
+}
+function priceSum(items, labelA, labelB){                           // hai dòng: giá trị / cần mua thêm (deck + bulk)
+  if (!PR) return "";
+  const t = sumPrices(items);
+  return `<div class="psum">${labelA ? `<div class="prow"><span>${labelA}</span><span>${money(t.value)}</span></div>` : ""}${labelB ? `<div class="prow"><span>${labelB}</span><span>${money(t.miss)}</span></div>` : ""}`
+    + `${t.none ? `<div class="note pn">${t.none} thẻ chưa có giá (không tính)</div>` : ""}</div>`;
+}
+const tilePrice = c => { const p = priceOf(c.code); return p && p[0] != null ? `<span class="pp">${fmtUSD(p[0])}</span>` : ""; };   // nhãn giá bản thường, góc dưới-trái ảnh
+
+let toastT;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2400); }
+let modalHandler = null;
+function openModal(html, handler){ $("modal").innerHTML = html; modalHandler = handler; $("mbg").hidden = false; const f = $("modal").querySelector("input,button"); if (f) f.focus(); }
+function closeModal(){ $("mbg").hidden = true; }
+$("mbg").onclick = e => { if (e.target === $("mbg")) closeModal(); else if (modalHandler) modalHandler(e); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("mbg").hidden) closeModal(); });
+
+/* =========================================================
+   5. BULK — kho thẻ đang sở hữu (localStorage "rb_bulk": { "<tên chuẩn hóa>": số lượng }, dùng chung với bản điện thoại)
+   ========================================================= */
+const BULK = {
+  all(){ let o; try { o = JSON.parse(store.get("rb_bulk", "{}")); } catch (e) { o = {}; } return o && typeof o === "object" && !Array.isArray(o) ? o : {}; },
+  put(o){ store.set("rb_bulk", JSON.stringify(o)); },
+  qtyKey(k){ return BULK.all()[k] || 0; },
+  qty(c){ return BULK.qtyKey(norm(c.name)); },
+  set(k, n){ const o = BULK.all(); n = Math.max(0, Math.min(999, Math.floor(n))); if (n) o[k] = n; else delete o[k]; BULK.put(o); },
+  add(c, n = 1){ const k = norm(c.name), v = BULK.qtyKey(k) + n; BULK.set(k, v); return v; },
+};
+const bulkName = k => { const c = REP.get(k); return c ? fullName(c) : k; };
+function bulkText(){
+  const o = BULK.all();
+  const lines = Object.keys(o).filter(k => o[k] > 0 && REP.has(k)).sort((a, b) => bulkName(a).localeCompare(bulkName(b))).map(k => `${o[k]} ${bulkName(k)}`);
+  return "Bulk:\n" + lines.join("\n") + (lines.length ? "\n" : "");
+}
+function parseBulk(text){                                    // → { items: {key: qty}, unknown: [dòng không tìm thấy] }
+  const items = {}, unknown = [];
+  text.split(/\r?\n/).forEach(line => {
+    const l = line.trim(); if (!l) return;
+    if (/^bulk\s*:?$/i.test(l)) return;
+    const m = l.match(/^(\d+)\s*x?\s+(.+)$/i);
+    const qty = m ? +m[1] : 1, name = (m ? m[2] : l).trim();
+    const list = BY_NAME.get(norm(name)) || [];
+    if (!list.length) { unknown.push(l); return; }
+    const k = norm(pickDefault(list).name);
+    items[k] = (items[k] || 0) + qty;
+  });
+  return { items, unknown };
+}
+function downloadText(name, text){
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+async function shareText(name, text){
+  try {
+    const f = new File([text], name, { type: "text/plain" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: name });
+    else await navigator.share({ title: name, text });
+  } catch (e) {}
+}
+const bulkNote = (have, need) => have >= need ? `<span class="btag ok">Có trong bulk ${have}/${need}</span>`
+  : have > 0 ? `<span class="btag miss">Có ${have}/${need} · thiếu ${need - have}</span>`
+  : `<span class="bnone">Chưa có trong bulk</span>`;
+
+/* =========================================================
+   6. THƯ VIỆN — bộ lọc, lưới, panel chi tiết
    ========================================================= */
 const ST = { sets: new Set(["RAD"]), dom: "", type: "", variant: "base", q: "", shown: 60, sel: null };
-const $ = id => document.getElementById(id);
 
 function buildChips(){
   $("setChips").innerHTML = SETS.map(([k, n]) => `<span class="chip ${ST.sets.has(k) ? "on" : ""}" data-set="${k}">${n}</span>`).join(" ");
   $("filters").innerHTML =
     `<span class="chip ${!ST.dom ? "on" : ""}" data-dom="">Mọi domain</span>` +
-    Object.entries(DOM).map(([k, n]) => `<span class="chip ${ST.dom === k ? "on" : ""}" data-dom="${k}">${n}</span>`).join("") +
-    `<select id="fType"><option value="">Mọi loại</option>${TYPES.map(t => `<option ${ST.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>` +
+    Object.entries(DOM).map(([k, n]) => `<span class="chip ${ST.dom === k ? "on" : ""}" data-dom="${k}"><i class="dot d-${k}"></i>${n}</span>`).join("") +
+    `<select id="fType" style="margin-left:8px"><option value="">Mọi loại</option>${TYPES.map(t => `<option ${ST.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>` +
     `<select id="fVar"><option value="base" ${ST.variant === "base" ? "selected" : ""}>Thẻ gốc</option><option value="var" ${ST.variant === "var" ? "selected" : ""}>Biến thể</option><option value="all" ${ST.variant === "all" ? "selected" : ""}>Tất cả</option></select>` +
     `<span class="count" id="cnt"></span>`;
   $("fType").onchange = e => { ST.type = e.target.value; ST.shown = 60; drawGrid(); };
@@ -290,67 +926,120 @@ function filtered(){
     if (ST.type && c.type !== ST.type) return false;
     if (ST.dom && !(c.dom || "").includes(ST.dom)) return false;
     if (q) {
-      const hay = norm(c.name + " " + c.code + " " + (c.champ || "") + " " + (VI[c.name] ? expand(VI[c.name]) : ""));
+      const hay = norm(c.name + " " + c.code + " " + (c.champ || "") + " " + (VI[c.name] ? expand(VI[c.name]) : "") + (c.untr ? " " + c.en : ""));
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 }
 function drawGrid(){
-  const list = filtered();
+  const list = filtered(), bk = BULK.all();
   $("cnt").textContent = list.length + " thẻ";
-  $("grid").innerHTML = list.slice(0, ST.shown).map(c =>
-    `<div class="tile ${c.landscape ? "land" : ""} ${ST.sel === c.code ? "sel" : ""}" data-code="${c.code}">
-       <div class="im" style="background-image:url('${c.img}')"></div>
-       <div class="nm">${esc(c.name)}</div><div class="cd">${c.code.toUpperCase()}</div></div>`).join("") +
+  $("grid").innerHTML = list.slice(0, ST.shown).map(c => { const n = bk[norm(c.name)] || 0; return `
+    <div class="tile ${c.landscape ? "land" : ""} ${ST.sel === c.code ? "sel" : ""}" data-code="${c.code}" data-k="${esc(norm(c.name))}" tabindex="0" role="button">
+       <div class="im" style="background-image:url('${c.img}')">${tilePrice(c)}</div>${n ? `<span class="bq">×${n}</span>` : ""}
+       <div class="nm">${esc(c.name)}</div><div class="cd">${c.code.toUpperCase()}</div></div>`; }).join("") +
     (list.length > ST.shown ? `<button class="more" id="more">Xem thêm (${list.length - ST.shown})</button>` : "");
   const mb = $("more"); if (mb) mb.onclick = () => { ST.shown += 60; drawGrid(); };
   if (!ST.sel && list[0]) showCard(list[0].code);
+  else if (!ST.sel) $("spread").innerHTML = `<div class="empty">Không có thẻ phù hợp.</div>`;
 }
+function paintBadges(){
+  const bk = BULK.all();
+  document.querySelectorAll("#grid .tile").forEach(t => {
+    const n = bk[t.dataset.k] || 0; let b = t.querySelector(".bq");
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("span"); b.className = "bq"; t.querySelector(".im").after(b); }
+    b.textContent = "×" + n;
+  });
+}
+function paintDetailBulk(){
+  const c = ST.sel && CARDS.find(x => x.code === ST.sel), el = $("dBulk"); if (!c || !el) return;
+  const n = BULK.qty(c);
+  el.innerHTML = n ? `<span class="btag ok">Có trong bulk ×${n}</span>` : `<span class="bnone">Chưa có trong bulk</span>`;
+}
+/* nền panel chi tiết theo rune (style Kính mica, dùng chung với bản điện thoại): đặt --ra/--rd/--rp/--rb lên phần tử nền,
+   thẻ không rune (N/rỗng) → class "cl". Biến trỏ tới bảng --rX-a/-d/-p trong CSS; style khác không đọc các biến này */
+function runeBg(el, dom){
+  const r = [...new Set((dom || "").split("").filter(d => "FCMBXO".includes(d)))];
+  el.classList.toggle("cl", !r.length);
+  const set = (k, v) => v ? el.style.setProperty(k, v) : el.style.removeProperty(k);
+  const a = r[0], b = r[1];
+  set("--ra", a && `var(--r${a}-a)`); set("--rd", a && `var(--r${a}-d)`); set("--rp", a && `var(--r${a}-p)`);
+  set("--rb", a && (b ? `var(--r${b}-a)` : `var(--r${a}-d)`));
+}
+const ZOOM_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>`;
+function openZoom(code){                                   // lớp phóng to: ảnh gốc (Riot / TCGplayer), lỗi mạng → ảnh nén đang hiện
+  const c = CARDS.find(x => x.code === code); if (!c) return;
+  const z = $("zImg"); z.onerror = () => { z.onerror = null; z.src = c.img; };
+  z.src = c.hi || c.img; $("zoom").hidden = false; $("zoomX").focus();
+}
+function closeZoom(){ if ($("zoom").hidden) return; $("zoom").hidden = true; const b = document.querySelector(`.cards .zbtn[data-zoom="${$("zoom").dataset.from}"]`); if (b) b.focus(); }
+$("zoom").onclick = closeZoom;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("zoom").hidden) closeZoom(); });
 function showCard(code){
   const c = CARDS.find(x => x.code === code); if (!c) return;
+  const af = document.activeElement, refocus = af && af.classList && af.classList.contains("vsel");   // bàn phím: giữ tiêu điểm trên ảnh vừa chọn sau khi vẽ lại
   ST.sel = code;
   document.querySelectorAll(".tile").forEach(t => t.classList.toggle("sel", t.dataset.code === code));
-  const vars = [...(BY_NAME.get(norm(c.name)) || [c])].sort((a, b) => (b.base - a.base) || (SET_RANK[a.set] - SET_RANK[b.set]) || a.code.localeCompare(b.code));
+  const vars = [...(BY_NAME.get(norm(c.name)) || [c])].sort(byPref);
   const raw = VI[c.name];
   const stats = [c.e !== "" ? `Energy ${c.e}` : "", c.p !== "" ? `Power ${c.p}` : "", c.m !== "" ? `Might ${c.m}` : ""].filter(Boolean);
-  const doms = (c.dom || "").split("").map(d => `<span class="tag d-${d}">${DOM[d]}</span>`).join("");
+  const doms = (c.dom || "").split("").filter(Boolean).map(d => `<span class="tag"><i class="dot d-${d}"></i>${DOM[d]}</span>`).join("");
   let body;
   if (c.type === "Rune") body = `<div class="empty">Rune không có nội dung chữ — dùng để tạo Power cho domain ${DOM[c.dom] || ""}.</div>`;
+  else if (c.untr) body = `<div class="txt en" lang="en">${c.en ? renderEn(c.en) : `<span class="empty">Chưa có chữ cho thẻ này.</span>`}</div>`;
   else if (raw === undefined) body = `<div class="empty">Set ${c.setName} chưa được dịch.</div>`;
   else body = `<div class="txt">${renderText(raw, c.dom)}</div>`;
-  const kws = raw ? keywordsOf(raw) : [];
+  const kws = c.untr ? keywordsEn(c.en) : raw ? keywordsOf(raw) : [];
+  runeBg($("spread"), c.dom);
+  runeBg($("bookwrap"), c.dom);
   $("spread").innerHTML = `
-    <div class="page l">
-      <div class="cards ${vars.length > 1 ? "multi" : ""}" id="cardRow">${vars.map(v => `
-        <figure class="${v.code === c.code ? "on" : ""}" data-code="${v.code}" data-land="${v.landscape ? 1 : 0}">
-          <img src="${v.img}" alt="${esc(v.name)}"><figcaption>${v.code.toUpperCase()} · ${esc(v.variant)} · ${esc(v.rarity)}</figcaption>
-        </figure>`).join("")}</div>
-    </div>
-    <div class="page r">
+    <div class="cards ${vars.length > 1 ? "multi" : ""}" id="cardRow">${vars.map(v => `
+      <figure class="${v.code === c.code ? "on" : ""}${v.landscape ? " land" : ""}" data-code="${v.code}" style="${v.landscape ? "flex-basis:100%;max-width:100%" : ""}">
+        <button type="button" class="vsel" aria-pressed="${v.code === c.code}" aria-label="${vars.length > 1 ? "Chọn bản in " : "Ảnh "}${v.code.toUpperCase()} · ${esc(v.variant)}"><img src="${v.img}" alt="${esc(v.name)}"></button>
+        <button type="button" class="zbtn" data-zoom="${v.code}" aria-label="Phóng to"><i aria-hidden="true">${ZOOM_SVG}</i></button>
+        <figcaption>${v.code.toUpperCase()} · ${esc(v.variant)} · ${esc(v.rarity)}</figcaption>
+      </figure>`).join("")}</div>
+    <div class="page"><div class="dinfo">
       <h2>${esc(c.name)}</h2>
-      <div class="meta"><span class="tag">${c.setName}</span><span class="tag">${c.type}${c.champ ? " · " + esc(c.champ) : ""}</span>${doms}${stats.map(s => `<span class="tag">${s}</span>`).join("")}</div>
-      <div class="sec"><h3>NỘI DUNG THẺ</h3>${body}</div>
-      ${kws.length ? `<div class="sec"><h3>KEYWORD</h3>${kws.map(k => `<div class="kwrow"><span class="kw">${k}</span> — ${esc(GLO[k])}</div>`).join("")}</div>` : ""}
+      <div class="meta"><span class="tag">${c.setName}</span>${c.untr ? `<span class="tag untr">Chưa dịch</span>` : ""}<span class="tag">${c.type}${c.champ ? " · " + esc(c.champ) : ""}</span>${doms}${stats.map(s => `<span class="tag">${s}</span>`).join("")}<span id="dBulk"></span></div></div>
+      <div class="acts"><button class="pri" id="aDeck">Vào deck</button><button id="aBulk">Vào bulk</button></div>
+      ${priceBox(c)}
+      <div class="sec"><h3>Nội dung thẻ${c.untr ? " (tiếng Anh · chưa dịch)" : ""}</h3>${body}</div>
+      ${kws.length ? `<div class="sec"><h3>Keyword</h3>${kws.map(k => `<div class="kwrow"><span class="kw">${k}</span> — ${esc(GLO[k])}</div>`).join("")}</div>` : ""}
     </div>`;
-  fitCards();
+  paintDetailBulk();
+  $("spread").scrollTop = 0;
+  $("aBulk").onclick = () => { const n = BULK.add(c, 1); toast(`Đã thêm vào bulk — hiện có ×${n}`); refreshViews(); };
+  $("aDeck").onclick = () => pickDeckFor(c);
+  if (refocus) { const b = document.querySelector(`.cards figure[data-code="${code}"] .vsel`); if (b) b.focus(); }
 }
-/* co ảnh cho vừa tầng trên: mọi thẻ cùng chiều cao, tổng chiều ngang không tràn */
-function fitCards(){
-  const row = $("cardRow"); if (!row) return;
-  const figs = [...row.children], GAP = 14, CAP = 30, OUT = 12;
-  const ratio = figs.map(f => f.dataset.land === "1" ? 1040 / 744 : 744 / 1039);
-  const sum = ratio.reduce((a, b) => a + b, 0);
-  const W = row.clientWidth - GAP * (figs.length - 1) - OUT * figs.length;
-  const h = Math.max(60, Math.min(row.clientHeight - CAP - OUT, W / sum));
-  figs.forEach((f, i) => { const im = f.querySelector("img"); im.style.height = h + "px"; im.style.width = Math.round(h * ratio[i]) + "px"; });
+function pickDeckFor(c){
+  const decks = DECKS.all();
+  openModal(`<h3>Thêm vào deck</h3><div class="sub2">${esc(fullName(c))} · +1 bản</div>
+    ${decks.length ? `<div class="group" style="margin-bottom:12px">${decks.map(d => `<button data-pick="${d.id}">${esc(d.name)} <small style="color:var(--text-2)">· ${deckCount(d.text)} lá</small></button>`).join("")}</div>` : ""}
+    <div class="cap">Deck mới</div>
+    <div class="opts"><input type="text" id="shName" placeholder="Tên deck mới" autocomplete="off" style="flex:1"><button class="pri" data-new="1">Tạo</button></div>
+    <div style="text-align:center;margin-top:10px"><button class="ghost" data-close="1">Hủy</button></div>`,
+    ev => {
+      const p = ev.target.closest("[data-pick]"), n = ev.target.closest("[data-new]");
+      if (ev.target.closest("[data-close]")) closeModal();
+      if (p) { const d = DECKS.get(p.dataset.pick); if (!d) return; const q = addCardToDeck(d.id, c); closeModal(); toast(`Đã thêm vào "${d.name}" — hiện có ×${q}`); }
+      if (n) {
+        const name = $("shName").value.trim(); if (!name) { $("shName").focus(); return; }
+        const same = DECKS.all().find(d => d.name.toLowerCase() === name.toLowerCase());
+        const id = same ? same.id : DECKS.save("", name, "");
+        const q = addCardToDeck(id, c); closeModal(); toast(`Đã thêm vào deck "${name}" — hiện có ×${q}`);
+      }
+    });
 }
-new ResizeObserver(fitCards).observe(document.getElementById("spread"));
 
 /* =========================================================
-   6. BUILD DECK — đọc danh sách, chọn art, đếm trang
+   7. BUILD DECK — đọc danh sách, chọn art, đếm trang
    ========================================================= */
 const SECTIONS = [["legend","Legend"],["champion","Champion"],["maindeck","MainDeck"],["battlefields","Battlefields"],["runepool","Rune Pool"],["sideboard","Sideboard"]];
+const HEAD = {legend:"legend",legends:"legend",champion:"champion",champions:"champion",maindeck:"maindeck",main:"maindeck",battlefield:"battlefields",battlefields:"battlefields",runepool:"runepool",runes:"runepool",rune:"runepool",sideboard:"sideboard",side:"sideboard"};
 let DECK = null;    // {sections:{key:[{qty,name,list,card}]}, errors:n}
 
 function parseDeck(text){
@@ -358,8 +1047,7 @@ function parseDeck(text){
   let cur = "maindeck", errors = 0;
   text.split(/\r?\n/).forEach(line => {
     const l = line.trim(); if (!l) return;
-    const h = l.toLowerCase().replace(/[\s:]/g, "");
-    const hk = {legend:"legend",legends:"legend",champion:"champion",champions:"champion",maindeck:"maindeck",main:"maindeck",battlefield:"battlefields",battlefields:"battlefields",runepool:"runepool",runes:"runepool",rune:"runepool",sideboard:"sideboard",side:"sideboard"}[h];
+    const hk = HEAD[l.toLowerCase().replace(/[\s:]/g, "")];
     if (hk) { cur = hk; return; }
     const m = l.match(/^(\d+)\s*x?\s+(.+)$/i);
     const qty = m ? +m[1] : 1, name = (m ? m[2] : l).trim();
@@ -368,6 +1056,31 @@ function parseDeck(text){
     sec[cur].push({ qty, name, list, card: list.length ? pickDefault(list) : null });
   });
   return { sections: sec, errors };
+}
+/* cộng 1 bản vào văn bản deck: tăng số lượng nếu đã có dòng đó, không thì thêm dòng vào đúng mục */
+function deckAddText(text, card){
+  const key = card.type === "Legend" ? "legend" : card.type === "Battlefield" ? "battlefields" : card.type === "Rune" ? "runepool" : "maindeck";
+  const nm = norm(card.name), lines = text ? text.split(/\r?\n/) : [];
+  let cur = "maindeck", hdr = -1, last = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trim(); if (!l) continue;
+    const hk = HEAD[l.toLowerCase().replace(/[\s:]/g, "")];
+    if (hk) { cur = hk; if (cur === key) hdr = i; continue; }
+    if (cur !== key) continue;
+    const m = l.match(/^(\d+)\s*x?\s+(.+)$/i), qty = m ? +m[1] : 1, name = (m ? m[2] : l).trim();
+    const list = BY_NAME.get(norm(name)) || [], c0 = list.length ? pickDefault(list) : null;
+    if (c0 && norm(c0.name) === nm) { lines[i] = `${qty + 1} ${name}`; return lines.join("\n"); }
+    last = i;
+  }
+  const out = `1 ${fullName(card)}`, pos = last >= 0 ? last : hdr;
+  if (pos >= 0) { lines.splice(pos + 1, 0, out); return lines.join("\n"); }
+  const label = SECTIONS.find(s => s[0] === key)[1];
+  return (text.trim() ? text.trimEnd() + "\n\n" : "") + `${label}:\n${out}`;
+}
+function addCardToDeck(id, card){                           // trả về số bản của thẻ này trong deck sau khi thêm
+  const d = DECKS.get(id); DECKS.save(id, d.name, deckAddText(d.text, card));
+  if (DECK && DECK.id === id) openDeck(id); else refreshViews();
+  return Object.values(parseDeck(DECKS.get(id).text).sections).flat().filter(r => r.card && norm(r.card.name) === norm(card.name)).reduce((a, r) => a + r.qty, 0);
 }
 function printList(){
   if (!DECK) return [];
@@ -378,40 +1091,58 @@ function printList(){
   });
   return out;
 }
+/* so bulk với deck, theo tên thẻ (cùng tên ở nhiều mục thì cộng số cần) */
+function deckBulk(sections){
+  const need = new Map(), bk = BULK.all();
+  Object.values(sections).flat().forEach(r => { if (r.card) { const k = norm(r.card.name); need.set(k, (need.get(k) || 0) + r.qty); } });
+  let have = 0, tot = 0; need.forEach((n, k) => { tot += n; have += Math.min(n, bk[k] || 0); });
+  return { need, bk, have, tot };
+}
+/* giá từng tên thẻ trong deck; mục nào đã chọn art khác bản mặc định → dùng giá bản thường của art đó (nếu có) */
+function deckItems(sections, B){
+  const art = new Map();
+  Object.values(sections).flat().forEach(r => { if (r.card && r.list.length && r.card !== pickDefault(r.list)) { const p = priceOf(r.card.code), k = norm(r.card.name); if (p && p[0] != null && !art.has(k)) art.set(k, p[0]); } });
+  return [...B.need].map(([k, n]) => [k, n, Math.min(n, B.bk[k] || 0), art.has(k) ? art.get(k) : null]);
+}
+function progHTML(B, extra, sections){
+  const miss = B.tot - B.have;
+  return `<div class="pc"><div class="pt"><b>Có ${B.have}/${B.tot} trong bulk</b>${miss ? `<span>thiếu ${miss}</span>` : B.tot ? `<span class="fullc">Đủ bulk</span>` : ""}</div>`
+    + `<div class="pbar"><i style="width:${B.tot ? Math.round(100 * B.have / B.tot) : 0}%"></i></div>${sections ? priceSum(deckItems(sections, B), "Giá trị deck", "Cần mua thêm") : ""}${extra ? `<div class="note" style="margin-top:8px">${extra}</div>` : ""}</div>`;
+}
+function rowHTML(r, k, i, B, live){
+  if (!r.card) return `<div class="drow err ${live ? "live" : ""}"><b>${r.qty}×</b><div></div><span>${esc(r.name)}<div class="dsub">Không tìm thấy tên này</div></span>${live ? "" : "<span></span>"}</div>`;
+  const k2 = norm(r.card.name);
+  return `<div class="drow ${live ? "live" : ""}"><b>${r.qty}×</b><div class="th" style="background-image:url('${r.card.img}')"></div>
+    <div><div class="dn">${esc(fullName(r.card))}</div><div class="dsub">${bulkNote(B.bk[k2] || 0, B.need.get(k2))}</div></div>
+    ${live ? "" : `<select data-sec="${k}" data-i="${i}">${r.list.map(v => `<option value="${v.code}" ${v.code === r.card.code ? "selected" : ""}>${v.code.toUpperCase()} · ${esc(v.variant)}</option>`).join("")}</select>`}</div>`;
+}
+function sectionsHTML(sections, live, B){
+  return SECTIONS.map(([k, label]) => {
+    const rows = sections[k]; if (!rows.length) return "";
+    const n = rows.reduce((a, r) => a + r.qty, 0);
+    return `<div class="dsec"><h3>${label} (${n})${k === "sideboard" && !live && !$("optSide").checked ? " — không in" : ""}</h3><div class="group">${rows.map((r, i) => rowHTML(r, k, i, B, live)).join("")}</div></div>`;
+  }).join("");
+}
 function drawDeck(){
   if (!DECK) return;
-  const total = printList().length, pages = Math.ceil(total / 9);
-  $("deckSum").textContent = `${DECK.name} · ${total} lá sẽ in · ${pages} trang A4` + (DECK.errors ? ` · ${DECK.errors} dòng không tìm thấy` : "");
-  $("deckList").innerHTML = SECTIONS.map(([k, label]) => {
-    const rows = DECK.sections[k]; if (!rows.length) return "";
-    const n = rows.reduce((a, r) => a + r.qty, 0);
-    return `<div class="dsec"><h3>${label} (${n})${k === "sideboard" && !$("optSide").checked ? " — không in" : ""}</h3>` +
-      rows.map((r, i) => r.card
-        ? `<div class="drow"><b>${r.qty}×</b><div class="th" style="background-image:url('${r.card.img}')"></div><span>${esc((r.card.champ ? r.card.champ + ", " : "") + r.card.name)}</span>
-             <select data-sec="${k}" data-i="${i}">${r.list.map(v => `<option value="${v.code}" ${v.code === r.card.code ? "selected" : ""}>${v.code.toUpperCase()} · ${esc(v.variant)}</option>`).join("")}</select></div>`
-        : `<div class="drow err"><b>${r.qty}×</b><div></div><span>${esc(r.name)}</span><span>Không tìm thấy tên này</span></div>`).join("") + "</div>";
-  }).join("");
+  const total = Object.values(DECK.sections).flat().reduce((a, r) => a + r.qty, 0), B = deckBulk(DECK.sections);
+  $("deckSum").textContent = `${DECK.name} · ${total} lá` + (DECK.errors ? ` · ${DECK.errors} dòng không tìm thấy` : "");
+  $("deckProg").innerHTML = progHTML(B, "", DECK.sections);
+  $("deckList").innerHTML = sectionsHTML(DECK.sections, false, B);
   document.querySelectorAll("#deckList select").forEach(s => s.onchange = e => {
     const r = DECK.sections[e.target.dataset.sec][+e.target.dataset.i];
     r.card = r.list.find(v => v.code === e.target.value);
     DECKS.setArt(DECK.id, e.target.dataset.sec + ":" + e.target.dataset.i, r.card.code);   // nhớ art đã chọn cho deck này
     drawDeck();
   });
-  buildSheets($("preview"));
-  drawBar();
+  if ($("vPrint").classList.contains("on")) drawPrint();
 }
-function drawBar(){
-  if (!DECK) { $("barName").textContent = "Chưa có deck"; $("barInfo").textContent = "Vào Build deck để chọn hoặc tạo deck"; $("barMini").style.backgroundImage = ""; return; }
-  const leg = DECK.sections.legend[0]?.card, total = printList().length;
-  $("barName").textContent = "Deck: " + DECK.name + (leg ? " · " + (leg.champ ? leg.champ + ", " : "") + leg.name : "");
-  $("barInfo").textContent = `${total} lá · ${Math.ceil(total / 9)} trang A4 · Sideboard: ${$("optSide").checked ? "in" : "không in"}`;
-  $("barMini").style.backgroundImage = leg ? `url('${leg.img}')` : "";
-  $("barSide").checked = $("optSide").checked;
+function drawLive(){                                         // xem trước khi sửa: tag bulk cập nhật theo chữ đang gõ
+  const p = parseDeck($("deckText").value);
+  $("dkLive").innerHTML = $("deckText").value.trim() ? progHTML(deckBulk(p.sections), "", p.sections) + sectionsHTML(p.sections, true, deckBulk(p.sections)) : `<div class="note">Gõ danh sách để xem trước.</div>`;
 }
 
-/* --- 6b. kho deck đã lưu (localStorage "rb_decks": [{id,name,text,t,art}]) --- */
-const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
-                set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+/* --- 7b. kho deck đã lưu (localStorage "rb_decks": [{id,name,text,t,art}]) --- */
 const DECKS = {
   all(){
     let l; try { l = JSON.parse(store.get("rb_decks", "[]")) || []; } catch (e) { l = []; }
@@ -435,14 +1166,16 @@ const DECKS = {
 })();
 const deckCount = text => Object.values(parseDeck(text).sections).flat().reduce((a, r) => a + r.qty, 0);
 
-/* --- 6c. màn: trái = danh sách | form sửa · phải = deck đang mở --- */
+/* --- 7c. màn: trái = danh sách | form sửa · phải = deck đang mở / xem trước --- */
 const DK = { editId: null };                              // null: không sửa · "": deck mới · id: đang sửa
 function drawDeckList(){
   const l = DECKS.all(), cur = DECK ? DECK.id : "";
-  $("dkList").innerHTML = l.length ? l.map(d => `
-    <div class="saved"><button class="open ${d.id === cur ? "cur" : ""}" data-open="${d.id}">${esc(d.name)}<small>${deckCount(d.text)} lá · lưu ${new Date(d.t).toLocaleDateString("vi-VN")}</small></button>
-    <button data-del="${d.id}">Xóa</button></div>`).join("")
+  $("dkList").innerHTML = l.length ? `<div class="group">` + l.map(d => { const p = parseDeck(d.text), B = deckBulk(p.sections); return `
+    <div class="saved"><button class="open ${d.id === cur ? "cur" : ""}" data-open="${d.id}"><b>${esc(d.name)}</b><small>${deckCount(d.text)} lá · lưu ${new Date(d.t).toLocaleDateString("vi-VN")}</small>
+      <small>${B.tot ? `Có ${B.have}/${B.tot} trong bulk` : "Chưa có thẻ"}</small>${B.tot ? `<span class="minibar"><i style="width:${Math.round(100 * B.have / B.tot)}%"></i></span>` : ""}</button>
+    <button class="dng" data-del="${d.id}">Xóa</button></div>`; }).join("") + `</div>`
     : `<div class="note">Chưa có deck nào. Bấm "+ Deck mới", dán danh sách theo mẫu (Legend:, Champion:, MainDeck:, Battlefields:, Rune Pool:, Sideboard:), đặt tên rồi Lưu deck.</div>`;
+  fillPrDeck();
 }
 function openDeck(id){                                     // id rỗng → đóng deck, cột phải trống
   const d = id ? DECKS.get(id) : null;
@@ -451,24 +1184,32 @@ function openDeck(id){                                     // id rỗng → đó
     const [sec, i] = k.split(":"), r = DECK.sections[sec] && DECK.sections[sec][+i];
     const v = r && r.list.find(x => x.code === code); if (v) r.card = v;
   });
-  $("dkEmpty").style.display = DECK ? "none" : ""; $("dkView").style.display = DECK ? "" : "none";
-  if (DECK) drawDeck(); else { $("deckList").innerHTML = ""; $("preview").innerHTML = ""; drawBar(); }
+  syncRight();
+  if (DECK) drawDeck(); else { $("deckList").innerHTML = ""; $("deckProg").innerHTML = ""; if ($("vPrint").classList.contains("on")) drawPrint(); }
   drawDeckList();
+}
+function syncRight(){
+  const editing = DK.editId !== null;
+  $("dkEmpty").style.display = !editing && !DECK ? "" : "none";
+  $("dkView").style.display = !editing && DECK ? "" : "none";
+  $("dkLiveBox").style.display = editing ? "" : "none";
 }
 function editMode(id){                                     // id: null thoát · "" deck mới · id sửa deck
   DK.editId = id;
   $("dkListBox").style.display = id === null ? "contents" : "none";
   $("dkEditBox").style.display = id === null ? "none" : "flex";
+  syncRight();
   if (id === null) return;
   const d = id ? DECKS.get(id) : null;
   $("dkEditTitle").textContent = d ? "Sửa deck" : "Deck mới";
   $("deckName").value = d ? d.name : ""; $("deckText").value = d ? d.text : ""; $("saveMsg").textContent = "";
-  $("deckName").focus();
+  drawLive(); $("deckName").focus();
 }
 $("btnNew").onclick = () => { openDeck(""); editMode(""); };
 $("btnEdit").onclick = () => editMode(DECK.id);
 $("btnClose").onclick = () => openDeck("");
-$("btnCancel").onclick = () => editMode(null);
+$("btnCancel").onclick = () => { editMode(null); };
+let liveT; $("deckText").addEventListener("input", () => { clearTimeout(liveT); liveT = setTimeout(drawLive, 200); });
 $("btnSave").onclick = () => {
   const name = $("deckName").value.trim(), text = $("deckText").value.trim();
   if (!text) { $("saveMsg").textContent = "Chưa có danh sách để lưu."; return; }
@@ -484,9 +1225,10 @@ $("dkList").onclick = e => {
   if (o) openDeck(o.dataset.open);
   if (x) { const d = DECKS.get(x.dataset.del); if (d && confirm(`Xóa deck "${d.name}"?`)) { DECKS.del(d.id); if (DECK && DECK.id === d.id) openDeck(""); else drawDeckList(); } }
 };
+$("btnTxt").onclick = () => { if (!DECK) return; const d = DECKS.get(DECK.id); if (d) downloadText((d.name.replace(/[\\/:*?"<>|]+/g, "_") || "deck") + ".txt", d.text + "\n"); };
 
 /* =========================================================
-   7. TRANG IN A4 — vị trí tính bằng mm
+   8. TRANG IN A4 — vị trí tính bằng mm
    ========================================================= */
 const MM = { W: 63, H: 88, GAP: 3, PW: 210, PH: 297 };
 MM.X0 = (MM.PW - (3 * MM.W + 2 * MM.GAP)) / 2;   // 7.5 mm
@@ -514,35 +1256,116 @@ function buildSheets(target){
   }
   target.innerHTML = html || `<div class="note">Chưa có lá nào để in.</div>`;
 }
+function fillPrDeck(){
+  const l = DECKS.all(), cur = DECK ? DECK.id : "";
+  $("prDeck").innerHTML = `<option value="">— Chọn deck —</option>` + l.map(d => `<option value="${d.id}" ${d.id === cur ? "selected" : ""}>${esc(d.name)}</option>`).join("");
+}
+function drawPrint(){
+  fillPrDeck();
+  const total = printList().length;
+  $("prInfo").textContent = DECK ? `${DECK.name} · ${total} lá sẽ in · ${Math.ceil(total / 9)} trang A4` + (DECK.errors ? ` · ${DECK.errors} dòng không tìm thấy` : "") : "Chưa chọn deck. Chọn một deck đã lưu ở trên.";
+  buildSheets($("preview"));
+}
 function doPrint(){
-  if (!printList().length) { alert("Chưa mở deck nào. Vào Build deck và chọn một deck đã lưu."); return; }
+  if (!printList().length) { alert("Chưa mở deck nào. Chọn một deck đã lưu để in."); return; }
   buildSheets($("printArea"));
   const imgs = [...$("printArea").querySelectorAll("img")];
   Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => window.print());
 }
+$("prDeck").onchange = e => { openDeck(e.target.value); drawPrint(); };
+$("optSide").onchange = () => { if (DECK) drawDeck(); drawPrint(); };
+$("optHair").onchange = drawPrint;
+$("btnPrint").onclick = doPrint;
+$("btnPrint2").onclick = () => showView("vPrint");
 
 /* =========================================================
-   8. KEYWORD + SỰ KIỆN + KHỞI ĐỘNG
+   9. BULK — xem, tìm, tăng/giảm/xóa, xuất/nhập .txt
    ========================================================= */
-$("kwList").innerHTML = Object.keys(GLO).sort().map(k => `<div class="kwcard"><span class="kw">${k}</span><div style="margin-top:8px;line-height:1.6">${esc(GLO[k])}</div></div>`).join("");
+function drawBulk(){
+  const o = BULK.all(), q = norm($("qb").value);
+  const keys = Object.keys(o).filter(k => o[k] > 0).sort((a, b) => bulkName(a).localeCompare(bulkName(b)));
+  const shown = keys.filter(k => !q || norm(bulkName(k) + " " + (REP.get(k) ? REP.get(k).code : "")).includes(q));
+  $("bkSum").textContent = keys.length ? `${keys.length} thẻ khác nhau · ${keys.reduce((a, k) => a + o[k], 0)} bản` : "Bulk trống. Thêm thẻ bằng nút \"Vào bulk\" trong chi tiết thẻ, hoặc nhập file .txt.";
+  $("bkVal").innerHTML = keys.length ? priceSum(keys.filter(k => REP.has(k)).map(k => [k, o[k], 0]), "Giá trị bộ sưu tập", "") : ""; $("bkVal").hidden = !keys.length || !PR;
+  $("bkList").hidden = !shown.length;
+  $("bkList").innerHTML = shown.map(k => { const c = REP.get(k); return `<div class="brow" data-k="${esc(k)}">
+    <div class="th" style="background-image:url('${c ? c.img : ""}')" data-open="${c ? c.code : ""}"></div>
+    <div class="bn2" data-open="${c ? c.code : ""}">${esc(bulkName(k))}<small>${c ? esc(c.setName) + " · " + esc(c.type) + " · " + c.code.toUpperCase() : ""}</small></div>
+    <div class="step"><button data-dec aria-label="Giảm">−</button><b>${o[k]}</b><button data-inc aria-label="Tăng">+</button><button class="dng" data-rm aria-label="Xóa">✕</button></div></div>`; }).join("");
+  $("bkShare").hidden = !navigator.share;
+}
+$("qb").oninput = drawBulk;
+$("bkList").onclick = e => {
+  const row = e.target.closest(".brow"); if (!row) return;
+  const k = row.dataset.k, n = BULK.qtyKey(k);
+  if (e.target.closest("[data-inc]")) BULK.set(k, n + 1);
+  else if (e.target.closest("[data-dec]")) BULK.set(k, Math.max(1, n - 1));
+  else if (e.target.closest("[data-rm]")) { if (!confirm(`Xóa "${bulkName(k)}" khỏi bulk?`)) return; BULK.set(k, 0); }
+  else { const op = e.target.closest("[data-open]"); if (op && op.dataset.open) { const c = CARDS.find(x => x.code === op.dataset.open); ST.sets = new Set([setKey(c)]); ST.dom = ""; ST.type = ""; ST.variant = "all"; ST.q = ""; $("q").value = ""; ST.sel = c.code; ST.shown = 100000; buildChips(); drawGrid(); showView("vLib"); const t = document.querySelector(`.tile[data-code="${c.code}"]`); if (t) t.scrollIntoView({ block: "center" }); } return; }
+  refreshViews();
+};
+function bulkMsg(html, warn){ const m = $("bkMsg"); m.innerHTML = html; m.hidden = !html; m.classList.toggle("warn", !!warn); }
+$("bkExp").onclick = () => { if (!Object.keys(BULK.all()).length) { bulkMsg("Bulk đang trống, chưa có gì để xuất.", true); return; } downloadText("riftbound-bulk.txt", bulkText()); bulkMsg("Đã tải file riftbound-bulk.txt."); };
+$("bkShare").onclick = () => { if (!Object.keys(BULK.all()).length) { bulkMsg("Bulk đang trống, chưa có gì để chia sẻ.", true); return; } shareText("riftbound-bulk.txt", bulkText()); };
+$("bkImp").onclick = () => $("bkFile").click();
+$("bkFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let text; try { text = await f.text(); } catch (err) { bulkMsg("Không đọc được file.", true); return; }
+  const p = parseBulk(text), cnt = Object.keys(p.items).length;
+  const unk = p.unknown.length ? `<br><b>${p.unknown.length} dòng không tìm thấy thẻ, sẽ bỏ qua:</b><br>${p.unknown.map(esc).join("<br>")}` : "";
+  if (!cnt) { bulkMsg(`File không có thẻ hợp lệ, bulk giữ nguyên.${unk}`, true); return; }
+  openModal(`<h3>Nhập bulk</h3><div class="sub2">${cnt} thẻ hợp lệ trong "${esc(f.name)}"${p.unknown.length ? ` · ${p.unknown.length} dòng bị bỏ qua` : ""}</div>
+    <div class="group" style="margin-bottom:10px"><button data-mode="add">Cộng dồn vào bulk hiện có</button><button class="dng" data-mode="rep">Thay thế toàn bộ bulk</button></div><button data-mode="no" style="width:100%">Hủy</button>`,
+    ev => {
+      const m = ev.target.closest("[data-mode]"); if (!m) return;
+      if (m.dataset.mode !== "no") {
+        const o = m.dataset.mode === "add" ? BULK.all() : {};
+        Object.entries(p.items).forEach(([k, n]) => { o[k] = Math.min(999, (o[k] || 0) + n); });
+        BULK.put(o); refreshViews();
+        bulkMsg(`Đã ${m.dataset.mode === "add" ? "cộng dồn" : "thay thế bằng"} ${cnt} thẻ.${unk}`, !!p.unknown.length);
+      }
+      closeModal();
+    });
+};
+/* cập nhật mọi nơi đang hiện dữ liệu bulk / deck */
+function refreshViews(){
+  paintBadges(); paintDetailBulk();
+  drawBulk(); drawDeckList();
+  if (DECK && DK.editId === null) drawDeck();
+  if (DK.editId !== null) drawLive();
+}
 
-document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === b.dataset.v));
-});
+/* =========================================================
+   10. KEYWORD + ĐIỀU HƯỚNG + KHỞI ĐỘNG
+   ========================================================= */
+function drawKw(){
+  const q = norm($("qk").value);
+  $("kwList").innerHTML = Object.keys(GLO).sort().filter(k => !q || norm(k + " " + GLO[k]).includes(q)).map(k => `<div class="kwcard"><span class="kw">${k}</span><div style="margin-top:8px">${esc(GLO[k])}</div></div>`).join("") || `<div class="note">Không có keyword phù hợp.</div>`;
+}
+$("qk").oninput = drawKw;
+function showView(id){
+  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("on", x.dataset.v === id));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id));
+  if (id === "vBulk") drawBulk();
+  if (id === "vPrint") drawPrint();
+}
+document.querySelectorAll(".nav").forEach(b => b.onclick = () => showView(b.dataset.v));
+function paintTheme(){ document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.th === RB_THEME.get())); }
+document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { RB_THEME.set(b.dataset.th); paintTheme(); });
+function paintStyle(){ document.querySelectorAll("#styleSeg button").forEach(b => { const on = b.dataset.st === RB_STYLE.get(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); }
+document.querySelectorAll("#styleSeg button").forEach(b => b.onclick = () => { RB_STYLE.set(b.dataset.st); paintStyle(); });
+paintStyle();
 document.addEventListener("click", e => {
+  const zb = e.target.closest(".cards .zbtn"); if (zb) { $("zoom").dataset.from = zb.dataset.zoom; openZoom(zb.dataset.zoom); return; }   // kính lúp: phóng to, không đổi bản đang chọn
   const t = e.target.closest("[data-set],[data-dom],.tile,.cards figure"); if (!t) return;
   if (t.dataset.set) { ST.sets.has(t.dataset.set) ? ST.sets.delete(t.dataset.set) : ST.sets.add(t.dataset.set); ST.shown = 60; ST.sel = null; buildChips(); drawGrid(); }
   else if (t.dataset.dom !== undefined && t.classList.contains("chip")) { ST.dom = t.dataset.dom; ST.shown = 60; buildChips(); drawGrid(); }
   else if (t.dataset.code) showCard(t.dataset.code);
 });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("tile")) showCard(e.target.dataset.code); });
 let qT; $("q").oninput = e => { clearTimeout(qT); qT = setTimeout(() => { ST.q = e.target.value; ST.shown = 60; ST.sel = null; drawGrid(); }, 200); };
-$("optSide").onchange = () => { if (DECK) drawDeck(); };
-$("barSide").onchange = e => { $("optSide").checked = e.target.checked; if (DECK) drawDeck(); };
-$("optHair").onchange = () => { if (DECK) drawDeck(); };
-$("btnPrint").onclick = doPrint; $("btnPrint2").onclick = doPrint;
 
-buildChips(); drawGrid();
+paintTheme(); buildChips(); drawGrid(); drawKw(); drawBulk();
 openDeck("");                                             // mở app: danh sách deck, chưa mở deck nào
 </script>
 </body>

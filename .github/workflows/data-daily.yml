@@ -1,0 +1,66 @@
+name: Data daily
+# Mỗi ngày: sinh set mới (tiếng Anh), cập nhật giá, sinh chữ gốc tiếng Anh của thẻ (en_text.js), sinh data/index.json + version.json.
+# (Đây là repo gốc nên không còn bước đồng bộ dữ liệu từ repo khác.)
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'true = chỉ in ra các file sẽ đổi, không commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sinh set mới tiếng Anh (extra_cards.js)
+        run: python3 tools/fetch_new_sets.py
+
+      - name: Cập nhật giá + tỷ giá
+        run: python3 tools/fetch_prices.py
+
+      - name: Sinh chữ gốc tiếng Anh (en_text.js, cho ngôn ngữ EN)
+        run: python3 tools/fetch_en_text.py
+
+      - name: Sinh data/index.json + version.json
+        run: python3 tools/build_index.py
+
+      - name: Xem thay đổi
+        id: diff
+        run: |
+          set -euo pipefail
+          git add -A data desktop/data img version.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "Không có thay đổi."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Các file sẽ đổi:"; git diff --cached --stat | tail -40
+          fi
+
+      - name: Commit + push
+        if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Dữ liệu hằng ngày: giá + đồng bộ $(date -u +%F)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push bị từ chối, thử rebase lần $i"; git pull --rebase origin main
+          done
+          echo "::error::Không push được sau 3 lần"; exit 1
+
+      - name: Dry run
+        if: inputs.dry_run == true
+        run: echo "dry_run=true -> không commit/push (xem danh sách file ở bước 'Xem thay đổi')."

@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// Luật Firestore cho "Bulk chung" (project bulk-server-c3a41).
+// Dán vào Firebase console -> Firestore Database -> Rules -> Publish.
+// Không có đăng nhập: bảo vệ bằng mã phòng 8 ký tự (không đoán được vì cấm liệt kê phòng) + giới hạn kiểu/kích thước dữ liệu.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // mã phòng: đúng 8 ký tự trong bảng ABCDEFGHJKLMNPQRSTUVWXYZ23456789
+    function validCode(code) {
+      return code.matches('^[A-HJ-NP-Z2-9]{8}$');
+    }
+    function roomExists(code) {
+      return exists(/databases/$(database)/documents/rooms/$(code));
+    }
+
+    match /rooms/{code} {
+      // chỉ đọc được khi biết mã; không cho liệt kê collection rooms
+      allow get: if validCode(code);
+      allow list: if false;
+      // tạo phòng: chỉ khi mã đúng định dạng, chỉ có trường createdAt = giờ máy chủ; không sửa/xóa phòng
+      allow create: if validCode(code)
+                    && request.resource.data.keys().hasOnly(['createdAt'])
+                    && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+
+      // thẻ trong bulk chung: {name, qty, by, ts}; không xóa doc (qty về 0 thì giữ doc)
+      match /cards/{key} {
+        allow get, list: if validCode(code);
+        allow create, update: if validCode(code) && roomExists(code)
+                              && key.size() >= 1 && key.size() <= 120
+                              && request.resource.data.keys().hasOnly(['name', 'qty', 'by', 'ts'])
+                              && request.resource.data.keys().hasAll(['name', 'qty', 'by', 'ts'])
+                              && request.resource.data.name is string
+                              && request.resource.data.name.size() >= 1
+                              && request.resource.data.name.size() <= 80
+                              && request.resource.data.qty is int
+                              && request.resource.data.qty >= 0
+                              && request.resource.data.qty <= 9999
+                              && request.resource.data.by is string
+                              && request.resource.data.by.size() >= 1
+                              && request.resource.data.by.size() <= 20
+                              && request.resource.data.ts == request.time;
+        allow delete: if false;
+      }
+
+      // nhật ký: {nick, name, delta, ts}; name rỗng = mục "đã chép N thẻ"; cho xóa để dọn bớt mục cũ
+      match /log/{id} {
+        allow get, list: if validCode(code);
+        allow create: if validCode(code) && roomExists(code)
+                      && request.resource.data.keys().hasOnly(['nick', 'name', 'delta', 'ts'])
+                      && request.resource.data.keys().hasAll(['nick', 'name', 'delta', 'ts'])
+                      && request.resource.data.nick is string
+                      && request.resource.data.nick.size() >= 1
+                      && request.resource.data.nick.size() <= 20
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() <= 80
+                      && request.resource.data.delta is int
+                      && request.resource.data.delta >= -9999
+                      && request.resource.data.delta <= 9999
+                      && request.resource.data.ts == request.time;
+        allow update: if false;
+        allow delete: if validCode(code) && roomExists(code);
+      }
+    }
+  }
+}

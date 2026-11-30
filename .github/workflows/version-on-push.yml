@@ -1,0 +1,49 @@
+name: Version on push
+# Mỗi push lên main (trừ commit chỉ đổi version.json): sinh lại version.json cho khớp HEAD và commit nếu có đổi
+# → APK nhận phần web mới ngay khi mở app, không cần làm tay bước sinh version.json.
+# Không tạo vòng lặp: (1) paths-ignore version.json, (2) commit của github-actions[bot] bằng GITHUB_TOKEN không kích hoạt workflow nào.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - version.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version-on-push
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # --from-git đọc blob ở HEAD; lấy đủ lịch sử để rebase khi push bị từ chối
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sinh lại version.json theo HEAD, commit + push nếu có đổi
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            python tools/build_index.py --from-git
+            # version.json giữ nguyên khi danh sách file + sha256 không đổi → diff rỗng nghĩa là đã khớp HEAD
+            if git diff --quiet version.json; then
+              echo "version.json đã khớp HEAD — không có gì để commit."; exit 0
+            fi
+            git add version.json
+            git commit -m "version.json: tự sinh lại cho khớp HEAD"
+            if git push origin HEAD:main; then exit 0; fi
+            # main đã tiến thêm (push khác / data-daily): bỏ commit này, lấy main mới nhất rồi sinh lại (tránh xung đột version.json)
+            echo "push bị từ chối, lấy main mới nhất và thử lại (lần $i)"
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          echo "::error::Không push được sau 3 lần"; exit 1

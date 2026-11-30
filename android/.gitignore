@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.keystore
+*.jks
+# assets va icon duoc workflow chep tu goc repo luc build, khong commit ban sao
+app/src/main/assets/
+app/src/main/res/drawable-nodpi/ic_fg.png

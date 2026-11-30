@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Icon app Riftbound VN (phương án L1, chốt 2026-11-28). Nguồn để xuất PNG: icon-192/512 (bo góc), apple-touch-icon và icon-maskable (vuông tràn mép). -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1B6B"/><stop offset="1" stop-color="#070A1A"/></linearGradient>
+<radialGradient id="spot" cx=".5" cy=".18" r=".6"><stop offset="0" stop-color="#8B7CFF" stop-opacity=".55"/><stop offset="1" stop-color="#8B7CFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1C4"/><stop offset=".45" stop-color="#E2B95C"/><stop offset=".8" stop-color="#9A6F22"/><stop offset="1" stop-color="#E8C877"/></linearGradient>
+<radialGradient id="fury" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#FF5A4F"/><stop offset="1" stop-color="#8E0E1E"/></radialGradient>
+<radialGradient id="mind" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#4C9BFF"/><stop offset="1" stop-color="#123E80"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#05030F" flood-opacity=".6"/></filter>
+<clipPath id="sq"><rect width="512" height="512"/></clipPath>
+</defs>
+<g clip-path="url(#sq)">
+<rect width="512" height="512" fill="url(#bg)"/>
+<rect width="512" height="512" fill="url(#spot)"/>
+<g id="art">
+<rect x="66" y="76" width="380" height="520" rx="14" fill="none" stroke="url(#gold)" stroke-width="7"/>
+<g filter="url(#sh)">
+<circle cx="150" cy="166" r="72" fill="url(#fury)" stroke="url(#gold)" stroke-width="9"/>
+<path d="M150 128 L184 188 L116 188 Z" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+<circle cx="150" cy="168" r="11" fill="#FFFFFF"/>
+<path d="M150 244 L162 256 L150 268 L138 256 Z" fill="url(#gold)"/>
+<circle cx="150" cy="346" r="72" fill="url(#mind)" stroke="url(#gold)" stroke-width="9"/>
+<circle cx="144" cy="348" r="34" fill="#FFFFFF"/>
+<circle cx="162" cy="338" r="29" fill="#2C6FD0"/>
+</g>
+</g>
+</g>
+</svg>
